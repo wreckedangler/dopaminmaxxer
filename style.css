@@ -154,3 +154,19 @@ table.odds td:first-child, table.odds th:first-child { text-align: left; }
 .card i { position: absolute; top: 10px; right: 12px; font-style: normal; font-size: 10px; font-weight: 900; letter-spacing: .15em; color: var(--gold); }
 .card.picked { transform: scale(1.06); border-color: #fff; box-shadow: 0 0 30px rgba(255, 255, 255, .6); }
 #overlay { z-index: 10; }
+
+/* ---------- v3: Cash, Turnier, Rangliste ---------- */
+#bank::before { content: "CHF "; font-size: 18px; color: #7cff6b; vertical-align: 8px; letter-spacing: .05em; }
+.row2 { display: flex; gap: 8px; justify-content: center; }
+.row2 .ghost { flex: 1; }
+.miss { height: 10px; background: #2a1d42; border-radius: 5px; overflow: hidden; margin: 8px 0 4px; }
+.miss div { height: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); box-shadow: 0 0 12px var(--red); }
+.namebox { display: flex; gap: 8px; margin-top: 12px; }
+.namebox input { flex: 1; min-width: 0; background: var(--panel); border: 1px solid #3a2a5a; color: var(--text); border-radius: 12px; padding: 10px 12px; font: inherit; user-select: text; -webkit-user-select: text; }
+.namebox .ghost { margin-top: 0; }
+.rank { color: var(--gold) !important; font-weight: 800; margin-top: 10px !important; }
+.rank b { font-size: 22px; }
+table.board tr.me td { color: var(--gold); font-weight: 800; }
+#overlay .panel .ghost + .ghost { margin-left: 0; }
+#bank { white-space: nowrap; }
+#goal span { white-space: nowrap; }

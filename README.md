@@ -15,6 +15,14 @@ python3 -m http.server 8000
 
 Aufs Handy: Seite im Browser öffnen → iOS Safari „Teilen → Zum Home-Bildschirm“, Android Chrome „App installieren“. Dann läuft sie im Vollbild und offline.
 
+## Modi
+
+- **Wochenturnier**: Seed aus der Kalenderwoche, alle spielen denselben Zufall. Ergebnis landet in der Online-Rangliste (Supabase-Tabelle `orbvault_scores`, Wertung: Etagen, dann höchster Kontostand).
+- **Freies Spiel**: zufälliger Seed, keine Rangliste.
+- Nach Etage 8 (Vault) folgt der **Endlos-Modus**: Ziel ×3 pro Etage, alle Slots −20 % pro Etage.
+
+Alle Beträge sind Spielgeld (Anzeige in CHF), nichts ist auszahlbar.
+
 ## Steuerung
 
 - Auf dem Feld ziehen = zielen (Magnet-Upgrade verstärkt den Effekt)

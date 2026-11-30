@@ -6,9 +6,37 @@ const canvas = $('#board');
 const ctx = canvas.getContext('2d');
 const fxc = $('#fx');
 const fx = fxc.getContext('2d');
-const rng = L.makeRng();
+let rng = L.makeRng();
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const fmt = n => Math.round(n).toLocaleString('de-CH');
+const num = n => Math.round(n).toLocaleString('de-CH');
+const fmt = n => 'CHF ' + num(n);
+const SB_URL = 'https://fdscunruneukpgdsqgmk.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkc2N1bnJ1bmV1a3BnZHNxZ21rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2Nzk2NzcsImV4cCI6MjExMTI1NTY3N30.mcTJapOPA0ZI_3QvnMqR_3EblO1hcmfxbQAbxE1VblA';
+function isoWeek(d = new Date()) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y = t.getUTCFullYear();
+  const w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 86400000 + 1) / 7);
+  return `${y}-W${String(w).padStart(2, '0')}`;
+}
+const weekSeed = wk => [...wk].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function sbFetch(path, opts = {}) {
+  const res = await fetch(SB_URL + '/rest/v1/' + path, {
+    ...opts,
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', ...(opts.headers || {}) },
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.status === 201 || res.status === 204 ? null : res.json();
+}
+async function loadBoard(week) {
+  const rows = await sbFetch(`orbvault_scores?week=eq.${week}&select=name,floor,cash&order=floor.desc,cash.desc&limit=200`);
+  const best = new Map();
+  for (const r of rows) if (!best.has(r.name)) best.set(r.name, r);
+  return [...best.values()];
+}
+let tournament = false;
 const fmtMult = m => (m >= 10 ? Math.round(m) : Math.round(m * 10) / 10) + 'x';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const easeOutBack = t => 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2;
@@ -55,13 +83,29 @@ function orbSprite(col) {
 function coinSprite() {
   if (spriteCache.has('coin')) return spriteCache.get('coin');
   const c = makeCanvas(64, 64), g = c.getContext('2d');
-  const gr = g.createRadialGradient(24, 20, 2, 32, 32, 32);
-  gr.addColorStop(0, '#fff6c8'); gr.addColorStop(0.4, '#ffd23e'); gr.addColorStop(1, '#a8710a');
+  const gr = g.createRadialGradient(22, 20, 2, 32, 32, 32);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#e4e8ef'); gr.addColorStop(0.8, '#9aa3b2'); gr.addColorStop(1, '#5f6775');
   g.fillStyle = gr; g.beginPath(); g.arc(32, 32, 30, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = '#7a4f00'; g.lineWidth = 3; g.stroke();
-  g.strokeStyle = 'rgba(255,240,180,0.8)'; g.lineWidth = 2; g.beginPath(); g.arc(32, 32, 21, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = '#8a5a00'; g.font = '900 24px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('◎', 32, 33);
+  g.strokeStyle = '#4b5260'; g.lineWidth = 3; g.stroke();
+  g.setLineDash([2, 2]); g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 2; g.beginPath(); g.arc(32, 32, 26, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#3d4350'; g.font = '900 30px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('5', 32, 34);
   spriteCache.set('coin', c); return c;
+}
+// Stilisierte Spielgeld-Note (bewusst kein echtes Banknoten-Design)
+function billSprite(v) {
+  const key = 'bill' + v;
+  if (spriteCache.has(key)) return spriteCache.get(key);
+  const cols = { 100: ['#4fb3ff', '#1b5fa8'], 200: ['#c98a3a', '#7a4a12'], 1000: ['#b66bff', '#5a1fa0'] };
+  const [a, b] = cols[v] || cols[100];
+  const c = makeCanvas(120, 60), g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 120, 60);
+  gr.addColorStop(0, a); gr.addColorStop(1, b);
+  g.fillStyle = gr; g.fillRect(0, 0, 120, 60);
+  g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 2; g.strokeRect(4, 4, 112, 52);
+  g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.arc(88, 30, 18, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#fff'; g.font = '900 24px system-ui'; g.textBaseline = 'middle'; g.fillText(String(v), 12, 32);
+  g.font = '800 10px system-ui'; g.fillText('CHF · SPIELGELD', 12, 13);
+  spriteCache.set(key, c); return c;
 }
 function drawGlow(c2, col, x, y, r, a = 1) {
   if (a <= 0.003) return;
@@ -70,7 +114,7 @@ function drawGlow(c2, col, x, y, r, a = 1) {
 }
 
 // ---------- Meta (persistiert) ----------
-const META_DEFAULT = { best: 0, runs: 0, wins: 0, grand: 2500, bestHit: 0, muted: false };
+const META_DEFAULT = { best: 0, runs: 0, wins: 0, grand: 2500, bestHit: 0, muted: false, name: '' };
 function loadMeta() {
   try { return { ...META_DEFAULT, ...JSON.parse(localStorage.getItem('orbvault') || '{}') }; } catch { return { ...META_DEFAULT }; }
 }
@@ -185,11 +229,12 @@ function sparkBurst(x, y, n, col, speed = 220, life = 0.5, grav = 500) {
   }
 }
 // Münzen auf dem FX-Layer (Bildschirmkoordinaten). home=true fliegt zum Chip-Zähler.
-function coinBurst(sx, sy, n, { home = true, speed = 320, up = 1 } = {}) {
+function coinBurst(sx, sy, n, { home = true, speed = 320, up = 1, bills = 0 } = {}) {
   for (let i = 0; i < n; i++) {
+    const bill = Math.random() < bills ? [100, 200, 1000][Math.floor(Math.random() * (bills > 0.5 ? 3 : 2))] : 0;
     const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
     const v = speed * (0.5 + Math.random() * 0.8);
-    coins.push({ x: sx, y: sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v * up, spin: Math.random() * 6, sv: 8 + Math.random() * 10, t: 0, delay: home ? 0.35 + i * 0.025 : 0, home, life: home ? 3 : 2.6, size: 9 + Math.random() * 6 });
+    coins.push({ x: sx, y: sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v * up, spin: Math.random() * 6, sv: 8 + Math.random() * 10, t: 0, delay: home ? 0.35 + i * 0.025 : 0, home, life: home ? 3 : 2.6, size: bill ? 22 + Math.random() * 6 : 9 + Math.random() * 6, bill });
   }
 }
 function confetti(n) {
@@ -281,12 +326,12 @@ function onLand(b) {
     sfx.boom(); sfx.mega(); vib([60, 40, 60, 40, 200]);
     doFlash(0.9, C.gold); shake = 20; punch = 1; confetti(140);
     sparkBurst(x, y, 60, C.gold, 420, 1.1);
-    coinBurst(sc.x, sc.y, 40);
+    coinBurst(sc.x, sc.y, 40, { bills: 0.5 });
     meta.bestHit = Math.max(meta.bestHit, res.mult);
   } else if (res.big) {
     sfx.big(); vib([40, 30, 80]); doFlash(0.4, C.mag); shake = 9; punch = 0.6;
     sparkBurst(x, y, 30, C.mag, 320, 0.8);
-    coinBurst(sc.x, sc.y, 16);
+    coinBurst(sc.x, sc.y, 16, { bills: 0.25 });
     floatText(x, y - 22, `+${fmt(res.win)}`, C.mag, 28);
   } else if (res.mult >= 1) {
     sfx.coin(4); vib(15); sparkBurst(x, y, 12, C.cyan, 200, 0.6);
@@ -328,12 +373,12 @@ function updateCeleb(dt) {
   if (p < 1) {
     c.tick += dt;
     if (c.tick > 0.055) { c.tick = 0; sfx.countTick(p); vib(4); }
-    if (Math.random() < 0.5 + c.tier * 0.3) coinBurst(G.W / 2 + (Math.random() - 0.5) * 60, G.H + 10, 1, { home: false, speed: 700 + c.tier * 120, up: 1 });
+    if (Math.random() < 0.5 + c.tier * 0.3) coinBurst(G.W / 2 + (Math.random() - 0.5) * 60, G.H + 10, 1, { home: false, speed: 700 + c.tier * 120, up: 1, bills: 0.25 + c.tier * 0.15 });
   } else if (!c.peaked) {
     c.peaked = true;
     sfx.boom(); sfx.sparkle(); sfx.big(); doFlash(0.8, TIERS[c.tier].col); shake = 14;
     confetti(80 + c.tier * 60); vib([80, 40, 160]);
-    coinBurst(G.W / 2, G.H * 0.42, 20 + c.tier * 10, { home: true, speed: 500 });
+    coinBurst(G.W / 2, G.H * 0.42, 20 + c.tier * 10, { home: true, speed: 500, bills: 0.4 });
   }
   if (c.t > c.dur + c.hold + c.out) { celeb = null; c.resolve(); }
 }
@@ -519,23 +564,31 @@ async function handleFloorState() {
     L.nextFloor(S);
     meta.best = Math.max(meta.best, S.floor);
     saveMeta();
-    if (S.floor === L.FLOORS - 1) { showBanner('THE VAULT', `Ziel ${fmt(L.floorTarget(S))}`, C.gold, 2.2); sfx.heartbeat(); sfx.stamp(); }
+    if (L.isEndless(S)) { toast('Hausvorteil steigt: alle Slots −20 %', 2500); showBanner(`ETAGE ${S.floor + 1}`, `Ziel ${fmt(L.floorTarget(S))}`, C.mag, 1.6); }
+    else if (S.floor === L.FLOORS - 1) { showBanner('THE VAULT', `Ziel ${fmt(L.floorTarget(S))}`, C.gold, 2.2); sfx.heartbeat(); sfx.stamp(); }
     else showBanner(`ETAGE ${S.floor + 1}`, `Ziel ${fmt(L.floorTarget(S))}`, C.cyan, 1.4);
     return;
   }
-  if (st === 'won') {
-    meta.best = L.FLOORS; meta.wins++; saveMeta();
+  if (st === 'vault') {
+    meta.wins++; saveMeta();
     showBanner('VAULT GEKNACKT', 'Bonus: Jackpot-Rad', C.gold, 2.2);
     confetti(300); sfx.mega(); sweep = { t: 0, life: 1.2 };
     await wait(2300);
     await jackpotWheel(L.stakeFor(S, 'normal'));
-    showEnd(true);
+    showBanner('ENDLOS-MODUS', 'Wie tief kommst du?', C.mag, 2);
+    await wait(1800);
+    await showShop();
+    L.nextFloor(S);
+    meta.best = Math.max(meta.best, S.floor);
+    saveMeta();
+    toast('Hausvorteil steigt: alle Slots −20 % pro Etage', 3000);
+    showBanner(`ETAGE ${S.floor + 1}`, `Ziel ${fmt(L.floorTarget(S))}`, C.mag, 1.6);
     return;
   }
   sfx.fail(); vib([200]); shake = 12; loseV = 1;
   showBanner(st === 'broke' ? 'PLEITE' : 'ZIEL VERFEHLT', `${fmt(S.bankroll)} / ${fmt(L.floorTarget(S))}`, C.red, 1.6);
   await wait(1600);
-  showEnd(false);
+  showEnd();
 }
 
 // ---------- Overlays ----------
@@ -544,16 +597,39 @@ function openOverlay(html) { overlay.innerHTML = html; overlay.classList.remove(
 function closeOverlay() { overlay.classList.add('hidden'); overlay.innerHTML = ''; }
 
 function showStart() {
+  const wk = isoWeek();
   openOverlay(`<div class="panel">
     <div class="logo-orb"></div>
     <h1>ORB VAULT</h1>
-    <p>Wirf Orbs, triff die Ränder, knack 8 Etagen bis zum Vault.</p>
-    <p>Ziehen auf dem Feld = zielen. Schaffst du ein Etagenziel nicht, ist der Run vorbei.</p>
-    <div class="stats"><div><b>${meta.best}/${L.FLOORS}</b><span>Beste Etage</span></div><div><b>${meta.bestHit ? fmtMult(meta.bestHit) : '–'}</b><span>Bester Treffer</span></div></div>
-    <button class="big" id="go">SPIELEN</button>
-    <p class="fine">Nur Spielchips. Kein Echtgeld, nichts zu gewinnen ausser Ruhm.</p>
+    <p>Wirf Orbs, knack 8 Etagen bis zum Vault – und dann so tief wie möglich in den Endlos-Modus.</p>
+    <div class="stats"><div><b>${meta.best}</b><span>Rekord-Etage</span></div><div><b>${meta.bestHit ? fmtMult(meta.bestHit) : '–'}</b><span>Bester Treffer</span></div></div>
+    <button class="big" id="go-t">🏆 WOCHENTURNIER</button>
+    <p class="fine">${wk.replace('-W', ' · KW ')} · alle spielen denselben Zufall · Rangliste online</p>
+    <div class="row2"><button class="ghost" id="go-f">Freies Spiel</button><button class="ghost" id="board">Rangliste</button></div>
+    <p class="fine">Nur Spielgeld. Kein echtes Geld, nichts auszahlbar.</p>
   </div>`);
-  $('#go').onclick = () => { audioInit(); sfx.clear(); closeOverlay(); newRun(); };
+  $('#go-t').onclick = () => { audioInit(); sfx.clear(); closeOverlay(); newRun(true); };
+  $('#go-f').onclick = () => { audioInit(); sfx.clear(); closeOverlay(); newRun(false); };
+  $('#board').onclick = () => { audioInit(); sfx.click(); showBoard(); };
+}
+
+async function showBoard(highlight = null) {
+  const wk = isoWeek();
+  openOverlay(`<div class="panel scroll"><h2>🏆 Rangliste ${wk.replace('-W', ' · KW ')}</h2><p>Lädt …</p></div>`);
+  let html;
+  try {
+    const rows = await loadBoard(wk);
+    html = rows.length
+      ? `<table class="odds board"><tr><th>#</th><th>Name</th><th>Etage</th><th>Cash</th></tr>${rows.slice(0, 50).map((r, i) =>
+        `<tr class="${r.name === highlight ? 'me' : ''}"><td>${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td><td>${esc(r.name)}</td><td>${r.floor}</td><td>${fmt(r.cash)}</td></tr>`).join('')}</table>`
+      : '<p>Noch niemand diese Woche. Sei der Erste!</p>';
+  } catch {
+    html = '<p>Rangliste gerade nicht erreichbar.</p>';
+  }
+  openOverlay(`<div class="panel scroll"><h2>🏆 Rangliste ${wk.replace('-W', ' · KW ')}</h2>
+    <p>Wertung: geschaffte Etagen, bei Gleichstand höchster Kontostand.</p>${html}
+    <button class="ghost" id="close">Zurück</button></div>`);
+  $('#close').onclick = () => (playing ? closeOverlay() : showStart());
 }
 
 function showShop() {
@@ -561,7 +637,7 @@ function showShop() {
     const offer = L.shopOffer(rng);
     openOverlay(`<div class="panel">
       <h2>UPGRADE WÄHLEN</h2>
-      <p>Etage ${S.floor + 2}: Ziel ${fmt(L.FLOOR_TARGETS[S.floor + 1])}${S.interest ? ` · Zinsen +${Math.round(S.interest * 100)} %` : ''}</p>
+      <p>Etage ${S.floor + 2}: Ziel ${fmt(L.targetFor(S.floor + 1))}${S.interest ? ` · Zinsen +${Math.round(S.interest * 100)} %` : ''}</p>
       <div class="cards">${offer.map((u, i) => `<button class="card r${u.rarity}" data-i="${i}" style="animation-delay:${i * 90}ms"><b>${u.name}</b><span>${u.desc}</span>${u.rarity > 1 ? '<i>SELTEN</i>' : ''}</button>`).join('')}</div>
     </div>`);
     sfx.sparkle();
@@ -575,25 +651,58 @@ function showShop() {
   });
 }
 
-function showEnd(won) {
+function showEnd() {
   playing = false; updateButtons();
   meta.runs++; saveMeta();
+  const cleared = S.floor;
+  const vault = cleared >= L.FLOORS;
+  const missing = Math.max(0, L.floorTarget(S) - S.bankroll);
+  const pct = Math.round((S.bankroll / L.floorTarget(S)) * 100);
   openOverlay(`<div class="panel">
-    <h2 class="${won ? 'win' : 'lose'}">${won ? 'VAULT GEKNACKT!' : `RUN VORBEI · ETAGE ${S.floor + 1}`}</h2>
-    <p>${won ? 'Du hast alle 8 Etagen geschafft.' : `Dir fehlten ${fmt(Math.max(0, L.floorTarget(S) - S.bankroll))} Chips.`}</p>
+    <h2 class="${vault ? 'win' : 'lose'}">${vault ? `VAULT GEKNACKT · ETAGE ${cleared}` : `RUN VORBEI · ETAGE ${cleared + 1}`}</h2>
+    <p>Dir fehlten ${fmt(missing)} – du warst bei ${pct} % des Ziels.</p>
+    <div class="miss"><div style="width:${Math.min(100, pct)}%"></div></div>
     <div class="stats">
-      <div><b>${fmt(S.bankroll)}</b><span>Chips</span></div>
+      <div><b>${cleared}</b><span>Etagen geschafft</span></div>
+      <div><b>${fmt(S.stats.peak)}</b><span>Höchster Kontostand</span></div>
       <div><b>${S.stats.bestHit ? fmtMult(S.stats.bestHit) : '–'}</b><span>Bester Treffer</span></div>
-      <div><b>${S.stats.drops}</b><span>Würfe</span></div>
-      <div><b>${meta.best}/${L.FLOORS}</b><span>Rekord-Etage</span></div>
+      <div><b>${meta.best}</b><span>Rekord-Etage</span></div>
     </div>
+    <div id="submit"></div>
     <button class="big" id="again">NOCHMAL</button>
+    <button class="ghost" id="menu">Menü</button>
   </div>`);
-  $('#again').onclick = () => { sfx.click(); closeOverlay(); newRun(); };
+  $('#again').onclick = () => { sfx.click(); closeOverlay(); newRun(tournament); };
+  $('#menu').onclick = () => { sfx.click(); showStart(); };
+  if (tournament) setupSubmit(cleared, S.stats.peak, S.stats.drops);
   if (!pauseHintShown && Date.now() - sessionStart > 30 * 60 * 1000) {
     pauseHintShown = true;
     setTimeout(() => toast('Du spielst seit 30 Minuten. Kurze Pause?', 4000), 600);
   }
+}
+
+function setupSubmit(floor, cashVal, drops) {
+  const box = $('#submit');
+  const send = async name => {
+    box.innerHTML = '<p>Wird eingetragen …</p>';
+    try {
+      await sbFetch('orbvault_scores', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ week: isoWeek(), name, floor, cash: Math.round(cashVal), drops }) });
+      const rows = await loadBoard(isoWeek());
+      const rank = rows.findIndex(r => r.name === name) + 1;
+      box.innerHTML = `<p class="rank">Wochenrang: <b>#${rank}</b> von ${rows.length}</p><button class="ghost" id="seeboard">Rangliste ansehen</button>`;
+      if (rank && rank <= 3) { sfx.sparkle(); confetti(80); }
+      $('#seeboard').onclick = () => showBoard(name);
+    } catch {
+      box.innerHTML = '<p>Eintragen fehlgeschlagen (offline?).</p>';
+    }
+  };
+  if (meta.name) { send(meta.name); return; }
+  box.innerHTML = `<div class="namebox"><input id="pname" maxlength="16" placeholder="Dein Name für die Rangliste"><button class="ghost" id="psend">Eintragen</button></div>`;
+  $('#psend').onclick = () => {
+    const n = $('#pname').value.trim().slice(0, 16);
+    if (!n) return;
+    meta.name = n; saveMeta(); send(n);
+  };
 }
 
 function showInfo() {
@@ -611,18 +720,22 @@ function showInfo() {
     </table>
     <p>Jackpot-Rad: ${L.JACKPOTS.map(j => `${j.label} ${Math.round(j.p * 100)} %`).join(' · ')}. Die Felder auf dem Rad sind genau so gross wie ihre Chance.</p>
     <p>Pity: Nach 15 Würfen ohne 4x oder mehr steigt die Chance auf die Rand-Slots, bis du einen triffst.</p>
+    <p>Endlos-Modus: Nach dem Vault wächst das Ziel pro Etage ×${L.ENDLESS_GROWTH}, und alle Slots werden um ${Math.round((1 - L.HOUSE_EDGE_STEP) * 100)} % schwächer.</p>
+    <p>Wochenturnier: Alle spielen in derselben Kalenderwoche denselben Zufall. Gleiche Entscheidungen führen zum gleichen Ergebnis. Alles ist Spielgeld.</p>
     <button class="ghost" id="close">Schliessen</button>
   </div>`);
   $('#close').onclick = () => closeOverlay();
 }
 
-function newRun() {
+function newRun(isTournament = false) {
+  tournament = isTournament;
+  rng = tournament ? L.makeRng(weekSeed(isoWeek())) : L.makeRng();
   S = L.newRunState();
   shownBank = S.bankroll;
   reelsV = [{}, {}, {}];
   sticky = null; loseV = 0;
   playing = true; busy = false;
-  showBanner('ETAGE 1', `Ziel ${fmt(L.floorTarget(S))} in ${S.dropsLeft} Würfen`, C.cyan, 1.6);
+  showBanner(tournament ? 'WOCHENTURNIER' : 'ETAGE 1', `Ziel ${fmt(L.floorTarget(S))} in ${S.dropsLeft} Würfen`, tournament ? C.gold : C.cyan, 1.8);
   sweep = { t: 0, life: 0.8 };
   updateHud(); updateButtons();
 }
@@ -637,7 +750,7 @@ function updateButtons() {
   $('#st-allin').textContent = `5×${fmt(n)}`;
 }
 function updateHud() {
-  $('#floor').textContent = S.floor === L.FLOORS - 1 ? 'THE VAULT' : `ETAGE ${S.floor + 1}/${L.FLOORS}`;
+  $('#floor').textContent = (tournament ? '🏆 ' : '') + (L.isEndless(S) ? `ENDLOS · ETAGE ${S.floor + 1}` : S.floor === L.FLOORS - 1 ? 'THE VAULT' : `ETAGE ${S.floor + 1}/${L.FLOORS}`);
   $('#grand').textContent = `GRAND ${fmt(meta.grand)}`;
   $('#target').textContent = `Ziel ${fmt(L.floorTarget(S))}`;
   const d = $('#drops');
@@ -1025,9 +1138,14 @@ function drawFx() {
   const cs = coinSprite();
   for (const c of coins) {
     if (c.t < 0) continue;
-    const sx = Math.abs(Math.cos(c.spin));
-    fx.save(); fx.translate(c.x, c.y); fx.scale(Math.max(0.15, sx), 1);
-    fx.drawImage(cs, -c.size, -c.size, c.size * 2, c.size * 2);
+    fx.save(); fx.translate(c.x, c.y);
+    if (c.bill) {
+      fx.rotate(Math.sin(c.spin * 0.7) * 0.6); fx.scale(1, Math.max(0.2, Math.abs(Math.cos(c.spin * 0.5))));
+      fx.drawImage(billSprite(c.bill), -c.size, -c.size / 2, c.size * 2, c.size);
+    } else {
+      fx.scale(Math.max(0.15, Math.abs(Math.cos(c.spin))), 1);
+      fx.drawImage(cs, -c.size, -c.size, c.size * 2, c.size * 2);
+    }
     fx.restore();
   }
 
@@ -1181,7 +1299,7 @@ function update(dt) {
       c.vx += (dx / d) * acc * dt; c.vy += (dy / d) * acc * dt;
       c.vx *= 1 - dt * 2.2; c.vy *= 1 - dt * 2.2;
       if (d < 26) { coins.splice(i, 1); bumpBank(); continue; }
-    } else { c.vy += 900 * dt; }
+    } else { c.vy += (c.bill ? 380 : 900) * dt; if (c.bill) c.vx *= 1 - dt * 1.2; }
     c.x += c.vx * dt; c.y += c.vy * dt;
     if (c.t > c.life || c.y > G.H + 40) coins.splice(i, 1);
   }
@@ -1208,7 +1326,13 @@ function update(dt) {
     shownBank = Math.abs(step) > Math.abs(diff) ? S.bankroll : shownBank + step;
   } else shownBank = S.bankroll;
   const bank = $('#bank');
-  bank.textContent = fmt(shownBank);
+  const txt = num(shownBank);
+  if (bank.textContent !== txt) {
+    bank.textContent = txt;
+    const fs = txt.length > 11 ? 24 : txt.length > 9 ? 30 : txt.length > 7 ? 35 : 40;
+    if (bank._fs !== fs) { bank._fs = fs; bank.style.fontSize = fs + 'px'; }
+  }
+  S.stats.peak = Math.max(S.stats.peak, S.bankroll);
   bank.classList.toggle('up', diff > 1);
 }
 

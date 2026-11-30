@@ -4,7 +4,8 @@ export const ROWS = 8; // 8 Peg-Reihen -> 9 Landeslots (Binomialverteilung)
 export const BASE_SLOTS = [25, 4, 1.1, 0.4, 0.2, 0.4, 1.1, 4, 25];
 export const START_BANKROLL = 100;
 export const BASE_DROPS = 12;
-export const FLOOR_TARGETS = [105, 220, 550, 1400, 3500, 9000, 23000, 60000];
+export const FLOOR_TARGETS = [110, 250, 650, 1800, 5500, 18000, 60000, 200000];
+export const ENDLESS_GROWTH = 3; // Zielwachstum pro Etage nach dem Vault
 export const FLOORS = FLOOR_TARGETS.length;
 
 export const STAKES = {
@@ -69,7 +70,7 @@ export function newRunState() {
     reels: [],
     dryStreak: 0,
     upgrades: [],
-    stats: { drops: 0, bestHit: 0, combos: 0, jackpots: 0 },
+    stats: { drops: 0, bestHit: 0, combos: 0, jackpots: 0, peak: START_BANKROLL },
   };
 }
 
@@ -174,6 +175,7 @@ export function landOrb(s, slot, stake, opts = {}) {
   if (overdrive || opts.forceDouble) mult *= 2;
   const win = Math.round(stake * mult);
   s.bankroll += win;
+  s.stats.peak = Math.max(s.stats.peak, s.bankroll);
   s.stats.bestHit = Math.max(s.stats.bestHit, mult);
   const before = s.heat;
   if (s.overdrive <= 0) s.heat = Math.min(100, s.heat + heatGain(mult, s));
@@ -209,12 +211,18 @@ export function addReel(s, rng) {
 
 export function clearReels(s) { s.reels = []; }
 
-export function floorTarget(s) { return FLOOR_TARGETS[s.floor]; }
+export function targetFor(floor) {
+  if (floor < FLOOR_TARGETS.length) return FLOOR_TARGETS[floor];
+  return Math.round(FLOOR_TARGETS[FLOOR_TARGETS.length - 1] * ENDLESS_GROWTH ** (floor - FLOOR_TARGETS.length + 1));
+}
+export function floorTarget(s) { return targetFor(s.floor); }
+export const isEndless = s => s.floor >= FLOORS;
 
-// Prüft Etagenende. Gibt 'continue' | 'cleared' | 'failed' | 'second' | 'won' | 'broke' zurück.
+// Prüft Etagenende. Gibt 'continue' | 'cleared' | 'vault' | 'failed' | 'second' | 'broke' zurück.
+// 'vault' = Etage 8 geschafft; danach geht es im Endlos-Modus weiter.
 export function checkFloor(s) {
   if (s.bankroll >= floorTarget(s)) {
-    return s.floor === FLOORS - 1 ? 'won' : 'cleared';
+    return s.floor === FLOORS - 1 ? 'vault' : 'cleared';
   }
   if (s.bankroll < 1) return 'broke';
   if (s.dropsLeft > 0) return 'continue';
@@ -222,8 +230,12 @@ export function checkFloor(s) {
   return 'failed';
 }
 
+export const HOUSE_EDGE_STEP = 0.8; // Endlos-Modus: Slots pro Etage ×0.8
+
 export function nextFloor(s) {
   s.bankroll = Math.round(s.bankroll * (1 + s.interest));
+  if (s.floor + 1 >= FLOORS) s.slots = s.slots.map(v => Math.round(v * HOUSE_EDGE_STEP * 100) / 100);
+  s.stats.peak = Math.max(s.stats.peak, s.bankroll);
   s.floor++;
   s.dropsLeft = s.dropsPerFloor;
 }

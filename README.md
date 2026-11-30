@@ -1,0 +1,49 @@
+# ORB VAULT
+
+Plinko-Slot-Roguelite fürs Handy. Wirf Orbs durchs Pegfeld, triff die 25x-Ränder, füll die Walzen und knack 8 Etagen bis zum Vault.
+
+Nur Spielchips: kein Echtgeld, keine Käufe, nichts auszahlbar.
+
+## Spielen
+
+Web-App ohne Build-Schritt und ohne Abhängigkeiten. Läuft direkt von GitHub Pages oder jedem statischen Server:
+
+```bash
+python3 -m http.server 8000
+# http://localhost:8000
+```
+
+Aufs Handy: Seite im Browser öffnen → iOS Safari „Teilen → Zum Home-Bildschirm“, Android Chrome „App installieren“. Dann läuft sie im Vollbild und offline.
+
+## Steuerung
+
+- Auf dem Feld ziehen = zielen (Magnet-Upgrade verstärkt den Effekt)
+- **Sicher**: 5 % der Chips · **Drop**: 10 % · **All-in**: 5 Orbs à 10 %
+- Etagenziel innerhalb der Würfe erreichen, sonst ist der Run vorbei
+
+## Mechaniken
+
+- 9 Slots mit Binomialverteilung (8 Peg-Reihen), Basis-RTP 91.6 %
+- Walzen: jeder bezahlte Orb füllt eine Walze, 3 gleiche lösen Kirschen-Payout, Overdrive, Splitter-Regen, Bonusrunde (klebende Multiplikatoren) oder das Jackpot-Rad aus
+- Heat-Meter → Overdrive (Multiplikatoren ×2)
+- Jackpot-Rad Mini/Minor/Major/Grand, Grand-Pool wächst mit jedem Einsatz
+- 14 Upgrades im Shop zwischen den Etagen
+- Wahrscheinlichkeiten offen einsehbar (i-Button), Rad-Felder proportional zur echten Chance
+
+## Balancing
+
+```bash
+node sim/simulate.js 20000 mix   # Strategien: normal | safe | allin | mix
+```
+
+Stellschrauben in `js/logic.js`: `BASE_SLOTS`, `FLOOR_TARGETS`, `SYMBOLS` (Gewichte), Stickiness in `rollReel`, `UPGRADES`.
+
+## Struktur
+
+- `js/logic.js` – reine Spiellogik (auch vom Simulator genutzt)
+- `js/game.js` – Canvas-Rendering, Animationen, Ablauf, Overlays
+- `js/audio.js` – synthetisierter Sound + Musik (WebAudio), Haptik
+- `sw.js`, `manifest.webmanifest` – PWA/Offline. Bei Releases `VERSION` in `sw.js` erhöhen.
+- `?debug` in der URL stellt `window.__ov` zum Testen bereit
+
+Haptik: Android über `navigator.vibrate`. iOS-Safari unterstützt keine Vibration aus Web-Apps; dafür bräuchte es einen nativen Wrapper (z. B. Capacitor).

@@ -606,7 +606,7 @@ function showStart() {
     <button class="big" id="go-t">🏆 WOCHENTURNIER</button>
     <p class="fine">${wk.replace('-W', ' · KW ')} · alle spielen denselben Zufall · Rangliste online</p>
     <div class="row2"><button class="ghost" id="go-f">Freies Spiel</button><button class="ghost" id="board">Rangliste</button></div>
-    <p class="fine">Nur Spielgeld. Kein echtes Geld, nichts auszahlbar.</p>
+    <p class="fine">Nur Spielgeld. Kein echtes Geld, nichts auszahlbar. · v4</p>
   </div>`);
   $('#go-t').onclick = () => { audioInit(); sfx.clear(); closeOverlay(); newRun(true); };
   $('#go-f').onclick = () => { audioInit(); sfx.clear(); closeOverlay(); newRun(false); };
@@ -1357,7 +1357,7 @@ showStart();
 requestAnimationFrame(frame);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
 }
 
 // Debug-Hooks nur mit ?debug in der URL (zum Testen von Combos, Rad, Shop)

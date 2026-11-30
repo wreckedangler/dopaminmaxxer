@@ -1,5 +1,5 @@
 // Offline-Cache. Bei jedem Release VERSION erhöhen.
-const VERSION = 'orbvault-v3';
+const VERSION = 'orbvault-v4';
 const FILES = ['./', 'index.html', 'style.css', 'js/game.js', 'js/logic.js', 'js/audio.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/maskable-512.png'];
 
@@ -11,9 +11,10 @@ self.addEventListener('activate', e => {
 });
 // Netz zuerst (damit Updates sofort ankommen), Cache als Fallback offline.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).then(res => {
+    // cache: 'no-cache' = beim Server nachfragen, statt alte Browser-Kopie zu nehmen
+    fetch(e.request.url, { cache: 'no-cache' }).then(res => {
       const copy = res.clone();
       caches.open(VERSION).then(c => c.put(e.request, copy));
       return res;

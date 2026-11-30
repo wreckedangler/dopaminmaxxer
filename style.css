@@ -110,3 +110,47 @@ table.odds td:first-child, table.odds th:first-child { text-align: left; }
   background: var(--panel); border: 1px solid #3a2a5a; padding: 10px 16px; border-radius: 12px; z-index: 20; font-weight: 700; font-size: 14px;
   animation: pop .3s;
 }
+
+/* ---------- v2: High-Level-Präsentation ---------- */
+#fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; }
+#prog { height: 4px; background: #1b1030; border-radius: 2px; overflow: hidden; margin-top: 4px; }
+#progfill { height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), #7cff6b); box-shadow: 0 0 10px var(--cyan); transition: width .4s cubic-bezier(.2, 1.4, .4, 1); }
+#bank { display: inline-block; transform-origin: left center; transition: color .2s; }
+#hud { background: linear-gradient(180deg, rgba(22, 13, 38, .9), rgba(11, 6, 20, 0)); }
+
+.stake { position: relative; overflow: hidden; }
+.stake.main::after, .stake.allin::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent);
+  animation: shine 2.4s infinite;
+}
+.stake.allin::after { animation-delay: 1.2s; }
+.stake:disabled::after { display: none; }
+@keyframes shine { 0% { left: -60%; } 45%, 100% { left: 130%; } }
+.stake.main:not(:disabled) { animation: btnpulse 1.4s infinite; }
+@keyframes btnpulse { 50% { box-shadow: 0 4px 0 #0b3f5c, 0 0 34px rgba(62, 242, 255, .7); } }
+
+.panel h1 { background-size: 200% 100%; animation: titleshine 3s linear infinite; filter: drop-shadow(0 0 18px rgba(255, 62, 207, .5)); }
+@keyframes titleshine { to { background-position: 200% 0; } }
+.logo-orb {
+  width: 96px; height: 96px; margin: 0 auto 14px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 8%, #9ff9ff 18%, #3ef2ff 45%, #0a4a66 100%);
+  box-shadow: 0 0 40px rgba(62, 242, 255, .7), 0 0 90px rgba(255, 62, 207, .45), inset -8px -10px 20px rgba(0, 0, 0, .4);
+  animation: float 2.2s ease-in-out infinite;
+}
+@keyframes float { 50% { transform: translateY(-10px) scale(1.04); } }
+.fine { font-size: 12px; margin-top: 14px !important; }
+.panel h2.win { color: var(--gold); text-shadow: 0 0 20px rgba(255, 210, 62, .8); }
+.panel h2.lose { color: var(--red); text-shadow: 0 0 20px rgba(255, 77, 94, .6); }
+.card { position: relative; animation: cardin .45s cubic-bezier(.2, 1.5, .4, 1) backwards; transition: transform .15s; }
+@keyframes cardin { from { transform: translateY(40px) rotate(-3deg) scale(.8); opacity: 0; } }
+.card:active { transform: scale(.97); }
+.card.r2 { background: linear-gradient(180deg, #3a2a12, #1d1408); }
+.card.r2::before {
+  content: ""; position: absolute; inset: 0; border-radius: 16px; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 230, 150, .25) 50%, transparent 70%);
+  background-size: 250% 100%; animation: titleshine 2s linear infinite;
+}
+.card i { position: absolute; top: 10px; right: 12px; font-style: normal; font-size: 10px; font-weight: 900; letter-spacing: .15em; color: var(--gold); }
+.card.picked { transform: scale(1.06); border-color: #fff; box-shadow: 0 0 30px rgba(255, 255, 255, .6); }
+#overlay { z-index: 10; }

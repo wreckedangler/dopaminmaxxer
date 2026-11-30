@@ -106,6 +106,15 @@ export const sfx = {
   fail() { tone(330, 0.8, { type: 'sawtooth', v: 0.09, slide: 70 }); tone(311, 0.8, { type: 'sawtooth', v: 0.06, slide: 65 }); },
   clear() { [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => tone(note(s), 0.2, { type: 'triangle', v: 0.1, at: i * 0.06 })); },
   click() { tone(900, 0.03, { type: 'square', v: 0.04 }); },
+  boom() {
+    tone(90, 0.6, { v: 0.6, slide: 30 });
+    noise(0.5, { type: 'lowpass', freq: 900, sweep: 80, v: 0.35 });
+  },
+  sparkle() { [24, 28, 31, 36, 40].forEach((s, i) => tone(note(s), 0.12, { type: 'sine', v: 0.05, at: i * 0.045 })); },
+  whooshUp() { noise(0.6, { type: 'bandpass', freq: 300, sweep: 5000, q: 1.5, v: 0.18 }); tone(200, 0.6, { type: 'sawtooth', v: 0.05, slide: 1200 }); },
+  countTick(p) { tone(700 + p * 1400, 0.03, { type: 'square', v: 0.035 }); },
+  coinHit() { tone(2400 + Math.random() * 600, 0.04, { type: 'sine', v: 0.03 }); },
+  stamp() { tone(70, 0.3, { v: 0.5, slide: 40 }); noise(0.15, { freq: 400, v: 0.25 }); },
 };
 
 // Simple Musik: Bass + Hi-Hats, Tempo und Layer reagieren auf Heat und Overdrive.

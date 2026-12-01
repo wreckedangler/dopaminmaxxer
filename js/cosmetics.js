@@ -68,25 +68,55 @@ export function newlyUnlocked(before, after) {
   return [...ORB_SKINS, ...TABLES].filter(i => !i.premium && i.unlock && !i.unlock(before) && i.unlock(after));
 }
 
-// ---- Zustupf: festes Angebot, 3 Startboni für freie Runs ----
-// Stripe Payment Link eintragen; Erfolgs-URL: https://wreckedangler.github.io/dopaminmaxxer/?zustupf=ok
-export const ZUSTUPF_URL = '';
-export const ZUSTUPF_PRICE = 'CHF 5.00';
-export const ZUSTUPF_BOOSTS = 3;
+// ---- Taler-Shop: Pakete mit Startboni, Monatslimit, Selbstsperre ----
+// Pro Paket einen Stripe Payment Link eintragen. Erfolgs-URL im Stripe-Dashboard:
+//   https://wreckedangler.github.io/dopaminmaxxer/?zustupf=<id>   (z. B. ?zustupf=p9)
+export const PACKS = [
+  { id: 'p5', chf: 5, boosts: 3, name: 'Zustupf', url: '' },
+  { id: 'p9', chf: 9, boosts: 6, name: 'Tresor-Bündel', url: '', tag: 'BELIEBT' },
+  { id: 'p19', chf: 19, boosts: 14, name: 'Vault-Kiste', url: '', tag: 'BESTER WERT' },
+];
 export const ZUSTUPF_START = 300; // Startgeld mit Bonus (statt 100)
-export const ZUSTUPF_MONTHLY_LIMIT = 3;
+export const LIMIT_DEFAULT = 30;
+export const LIMIT_MAX = 100;
+export const LIMIT_OPTIONS = [10, 20, 30, 50, 75, 100];
+export const LIMIT_RAISE_DELAY_DAYS = 7;
+const DAY = 86400000;
 
 const monthKey = () => new Date().toISOString().slice(0, 7);
-export function zustupfThisMonth(meta) {
-  return (meta.zustupfLog || []).filter(d => d.startsWith(monthKey())).length;
+const log = meta => (meta.zustupfLog || []).map(e => (typeof e === 'string' ? { t: e, chf: 5 } : e));
+
+export function spentThisMonth(meta) { return log(meta).filter(e => e.t.startsWith(monthKey())).reduce((a, e) => a + e.chf, 0); }
+export function spentTotal(meta) { return log(meta).reduce((a, e) => a + e.chf, 0); }
+
+// Limit mit Wartezeit: Erhöhungen greifen erst nach 7 Tagen, Senkungen sofort.
+export function currentLimit(meta) {
+  const p = meta.limitPending;
+  if (p && Date.now() >= p.at) { meta.limit = p.value; meta.limitPending = null; }
+  return Math.min(LIMIT_MAX, meta.limit ?? LIMIT_DEFAULT);
 }
+export function setLimit(meta, value) {
+  value = Math.min(LIMIT_MAX, value);
+  const cur = currentLimit(meta);
+  if (value <= cur) { meta.limit = value; meta.limitPending = null; return 'now'; }
+  meta.limitPending = { value, at: Date.now() + LIMIT_RAISE_DELAY_DAYS * DAY };
+  return 'later';
+}
+export function lockedUntil(meta) {
+  if (meta.lockUntil === 'forever') return Infinity;
+  return meta.lockUntil && meta.lockUntil > Date.now() ? meta.lockUntil : 0;
+}
+export function lockFor(meta, days) { meta.lockUntil = days === Infinity ? 'forever' : Date.now() + days * DAY; }
+
+// Rückkehr von Stripe: ?zustupf=p9
 export function initZustupf(meta, saveMeta) {
-  const p = new URLSearchParams(location.search);
-  if (p.get('zustupf') !== 'ok') return false;
-  meta.zustupfLog = meta.zustupfLog || [];
-  meta.zustupfLog.push(new Date().toISOString());
-  meta.boosts = (meta.boosts || 0) + ZUSTUPF_BOOSTS;
+  const id = new URLSearchParams(location.search).get('zustupf');
+  const pack = PACKS.find(p => p.id === id) || (id === 'ok' ? PACKS[0] : null);
+  if (!pack) return null;
+  meta.zustupfLog = log(meta);
+  meta.zustupfLog.push({ t: new Date().toISOString(), chf: pack.chf, id: pack.id });
+  meta.boosts = (meta.boosts || 0) + pack.boosts;
   saveMeta();
   history.replaceState(null, '', location.pathname);
-  return true;
+  return pack;
 }

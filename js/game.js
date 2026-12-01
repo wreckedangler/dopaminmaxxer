@@ -119,7 +119,7 @@ function drawGlow(c2, col, x, y, r, a = 1) {
 }
 
 // ---------- Meta (persistiert) ----------
-const META_DEFAULT = { best: 0, runs: 0, wins: 0, grand: 2500, bestHit: 0, muted: false, name: '', skin: 'classic', table: 'neon', premium: false, boosts: 0, zustupfLog: [] };
+const META_DEFAULT = { best: 0, runs: 0, wins: 0, grand: 2500, bestHit: 0, muted: false, name: '', skin: 'classic', table: 'neon', premium: false, boosts: 0, zustupfLog: [], limit: 30, limitPending: null, lockUntil: 0, adult: false };
 function loadMeta() {
   try { return { ...META_DEFAULT, ...JSON.parse(localStorage.getItem('orbvault') || '{}') }; } catch { return { ...META_DEFAULT }; }
 }
@@ -128,6 +128,7 @@ const meta = loadMeta();
 setMuted(meta.muted);
 const premiumJustBought = K.initPremium(meta, saveMeta);
 const zustupfJustBought = K.initZustupf(meta, saveMeta);
+K.currentLimit(meta);
 let runSnap = { ...meta };
 const theme = () => K.currentTable(meta);
 const skin = () => K.currentSkin(meta);
@@ -615,15 +616,17 @@ function showStart() {
     <p>Wirf Orbs, knack 8 Etagen bis zum Vault – und dann so tief wie möglich in den Endlos-Modus.</p>
     <div class="stats"><div><b>${meta.best}</b><span>Rekord-Etage</span></div><div><b>${meta.bestHit ? fmtMult(meta.bestHit) : '–'}</b><span>Bester Treffer</span></div></div>
     <button class="big" id="go-t">🏆 WOCHENTURNIER</button>
+    <button class="shopbtn" id="store"><i class="tl"></i> Taler-Shop${meta.boosts ? ` · ${meta.boosts} Startboni` : ''}</button>
     <p class="fine">${wk.replace('-W', ' · KW ')} · alle spielen denselben Zufall · Rangliste online</p>
     ${meta.boosts ? `<label class="boost"><input type="checkbox" id="useboost"> Startbonus nutzen: ${fmt(K.ZUSTUPF_START)} statt ${fmt(L.START_BANKROLL)} (noch ${meta.boosts})</label>` : ''}
     <div class="row2"><button class="ghost" id="go-f">Freies Spiel</button><button class="ghost" id="board">Rangliste</button><button class="ghost" id="coll">Sammlung</button></div>
-    <p class="fine">◈ Vault-Taler sind eine reine Spielwährung. Nicht auszahlbar. · v8</p>
+    <p class="fine">◈ Vault-Taler sind eine reine Spielwährung. Nicht auszahlbar. · v9</p>
   </div>`);
   $('#go-t').onclick = () => { audioInit(); sfx.clear(); closeOverlay(); newRun(true); };
   $('#go-f').onclick = () => { audioInit(); sfx.clear(); const ub = $('#useboost'); const use = !!(ub && ub.checked); closeOverlay(); newRun(false, use); };
   $('#board').onclick = () => { audioInit(); sfx.click(); showBoard(); };
   $('#coll').onclick = () => { audioInit(); sfx.click(); showCollection(); };
+  $('#store').onclick = () => { audioInit(); sfx.click(); showStore(); };
 }
 
 function itemCard(item, kind) {
@@ -641,6 +644,66 @@ function itemCard(item, kind) {
     ${preview}<b>${item.name}</b><span>${open ? (active ? 'Aktiv' : 'Wählen') : (item.premium ? '★ Premium' : '🔒 ' + item.hint)}</span></button>`;
 }
 
+function showStore(note = '') {
+  const lim = K.currentLimit(meta);
+  const spent = K.spentThisMonth(meta);
+  const locked = K.lockedUntil(meta);
+  const pend = meta.limitPending;
+  const packCard = p => {
+    const over = spent + p.chf > lim;
+    const dis = locked || over;
+    return `<button class="pack ${p.tag ? 'tagged' : ''}" data-id="${p.id}" ${dis ? 'disabled' : ''}>
+      ${p.tag ? `<i class="ptag">${p.tag}</i>` : ''}
+      <span class="stack">${'<i class="tl"></i>'.repeat(Math.min(5, Math.ceil(p.boosts / 3)))}</span>
+      <b>${p.name}</b>
+      <span>${p.boosts} Startboni</span>
+      <em>CHF ${p.chf}.–</em>
+    </button>`;
+  };
+  openOverlay(`<div class="panel scroll store">
+    <h2><i class="tl big"></i> Taler-Shop</h2>
+    <p>Jeder Startbonus: freies Spiel mit <b>${fmt(K.ZUSTUPF_START)}</b> statt ${fmt(L.START_BANKROLL)}. Du hast <b>${meta.boosts}</b>.</p>
+    ${note ? `<p class="note">${note}</p>` : ''}
+    ${locked ? `<p class="note">Käufe gesperrt${locked === Infinity ? '' : ' bis ' + new Date(locked).toLocaleDateString('de-CH')}.</p>` : ''}
+    ${!locked && spent + Math.min(...K.PACKS.map(p => p.chf)) > lim ? `<p class="note">Monatslimit von CHF ${lim} erreicht (diesen Monat CHF ${spent}).</p>` : ''}
+    <div class="packs">${K.PACKS.map(packCard).join('')}</div>
+    ${meta.premium ? '' : `<button class="big premium" id="buyprem">★ PREMIUM · ${K.PREMIUM_PRICE}</button>`}
+    <p class="fine">Taler sind Spielwährung ohne Geldwert. Startboni gelten nicht im Wochenturnier.</p>
+    <details class="limits"><summary>Ausgaben & Limits</summary>
+      <p>Diesen Monat: <b>CHF ${spent}</b> von CHF ${lim} · Total: CHF ${K.spentTotal(meta)}</p>
+      <label>Monatslimit <select id="lim">${K.LIMIT_OPTIONS.map(v => `<option value="${v}" ${v === (pend ? pend.value : lim) ? 'selected' : ''}>CHF ${v}</option>`).join('')}</select></label>
+      ${pend ? `<p class="fine">Erhöhung auf CHF ${pend.value} gilt ab ${new Date(pend.at).toLocaleDateString('de-CH')}.</p>` : '<p class="fine">Senken gilt sofort, Erhöhen nach 7 Tagen.</p>'}
+      <p>Pause vom Kaufen:</p>
+      <div class="row2"><button class="ghost" data-lock="7">1 Woche</button><button class="ghost" data-lock="30">1 Monat</button><button class="ghost" data-lock="inf">Dauerhaft</button></div>
+    </details>
+    <button class="ghost" id="close">Zurück</button>
+  </div>`);
+  overlay.querySelectorAll('.pack:not([disabled])').forEach(btn => btn.onclick = () => {
+    const p = K.PACKS.find(x => x.id === btn.dataset.id);
+    if (!meta.adult) {
+      if (!confirm('Käufe sind ab 18 Jahren. Bist du mindestens 18?')) return;
+      meta.adult = true; saveMeta();
+    }
+    sfx.combo(); vib(15);
+    if (p.url) location.href = p.url; else toast('Kauf ist noch nicht eingerichtet.');
+  });
+  const bp = $('#buyprem');
+  if (bp) bp.onclick = () => { if (K.PREMIUM_URL) location.href = K.PREMIUM_URL; else toast('Kauf ist noch nicht eingerichtet.'); };
+  $('#lim').onchange = e => {
+    const r = K.setLimit(meta, Number(e.target.value)); saveMeta();
+    showStore(r === 'now' ? 'Limit angepasst.' : `Erhöhung wird in ${K.LIMIT_RAISE_DELAY_DAYS} Tagen wirksam.`);
+    overlay.querySelector('.limits').open = true;
+  };
+  overlay.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => {
+    const v = b.dataset.lock;
+    const label = v === 'inf' ? 'dauerhaft' : v === '7' ? 'für 1 Woche' : 'für 1 Monat';
+    if (!confirm(`Käufe ${label} sperren? Das lässt sich nicht vorzeitig aufheben.`)) return;
+    K.lockFor(meta, v === 'inf' ? Infinity : Number(v)); saveMeta();
+    showStore('Käufe gesperrt.');
+  });
+  $('#close').onclick = () => (playing ? closeOverlay() : showStart());
+}
+
 function showCollection() {
   const prem = meta.premium
     ? '<p class="premok">★ Premium aktiv – danke!</p>'
@@ -650,30 +713,12 @@ function showCollection() {
     <h3>Orbs</h3><div class="items">${K.ORB_SKINS.map(i => itemCard(i, 'skin')).join('')}</div>
     <h3>Tische</h3><div class="items">${K.TABLES.map(i => itemCard(i, 'table')).join('')}</div>
     ${prem}
-    <h3>Zustupf</h3>
-    <div class="zustupf">
-      <p><b>${K.ZUSTUPF_BOOSTS}× Startbonus</b> für ${K.ZUSTUPF_PRICE}: Freie Runs starten mit ${fmt(K.ZUSTUPF_START)} statt ${fmt(L.START_BANKROLL)} Vault-Taler. Gilt nicht im Wochenturnier. Taler sind nicht auszahlbar.</p>
-      <p class="fine">Du hast noch ${meta.boosts} Startbonus. Käufe diesen Monat: ${K.zustupfThisMonth(meta)} / ${K.ZUSTUPF_MONTHLY_LIMIT}</p>
-      ${K.zustupfThisMonth(meta) >= K.ZUSTUPF_MONTHLY_LIMIT
-        ? '<p class="fine">Monatslimit erreicht.</p>'
-        : `<label class="boost"><input type="checkbox" id="age18"> Ich bin mindestens 18 Jahre alt</label>
-           <button class="ghost buyz" id="buyz" disabled>Zustupf kaufen · ${K.ZUSTUPF_PRICE}</button>`}
-    </div>
     <button class="ghost" id="close">Zurück</button>
   </div>`);
   overlay.querySelectorAll('.item:not(.locked)').forEach(btn => btn.onclick = () => {
     if (btn.dataset.kind === 'skin') meta.skin = btn.dataset.id; else { meta.table = btn.dataset.id; buildBackground(); }
     saveMeta(); sfx.combo(); vib(15); showCollection();
   });
-  const age = $('#age18'), bz = $('#buyz');
-  if (age && bz) {
-    age.onchange = () => { bz.disabled = !age.checked; };
-    bz.onclick = () => {
-      if (!age.checked) return;
-      if (K.ZUSTUPF_URL) location.href = K.ZUSTUPF_URL;
-      else toast('Kauf ist noch nicht eingerichtet.');
-    };
-  }
   const bp = $('#buyprem');
   if (bp) bp.onclick = () => {
     if (K.PREMIUM_URL) location.href = K.PREMIUM_URL;
@@ -1455,7 +1500,7 @@ function frame(now) {
 
 updateHud();
 showStart();
-if (zustupfJustBought) setTimeout(() => toast(`Danke! ${K.ZUSTUPF_BOOSTS} Startboni gutgeschrieben.`, 3500), 500);
+if (zustupfJustBought) setTimeout(() => { toast(`Danke! ${zustupfJustBought.boosts} Startboni gutgeschrieben.`, 3500); confetti(150); sfx.sparkle(); }, 500);
 if (premiumJustBought) setTimeout(() => { toast('★ Premium freigeschaltet – viel Spass!', 3500); confetti(200); }, 400);
 requestAnimationFrame(frame);
 

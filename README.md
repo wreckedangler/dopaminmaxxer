@@ -29,11 +29,12 @@ Spielwährung sind ◈ Vault-Taler ohne Geldwert, nichts ist auszahlbar. Echte F
 - Premium-Kauf: In `js/cosmetics.js` `PREMIUM_URL` auf einen Stripe Payment Link setzen; als Erfolgs-URL `.../dopaminmaxxer/?premium=ok` hinterlegen.
 - Achtung: Die Freischaltung per URL ist nicht fälschungssicher. Für echten Verkauf braucht es eine serverseitige Prüfung (Stripe-Webhook → Supabase).
 
-## Zustupf
+## Taler-Shop
 
-- Festes Angebot: CHF 5 für 3 Startboni (freies Spiel startet mit ◈ 300 statt 100 Vault-Talern). Nicht im Turnier, kein Countdown, nicht auf dem Verloren-Screen.
-- Kauf nur mit 18+-Bestätigung, max. 3 pro Monat (Werte in `js/cosmetics.js`).
-- `ZUSTUPF_URL` auf Stripe Payment Link setzen, Erfolgs-URL `.../dopaminmaxxer/?zustupf=ok`. Gleiche Einschränkung wie Premium: nicht fälschungssicher ohne Webhook.
+- Pakete in `js/cosmetics.js` (`PACKS`): CHF 5 / 9 / 19 für 3 / 6 / 14 Startboni (freies Spiel startet mit ◈ 300 statt 100). Nicht im Turnier.
+- Pro Paket `url` auf einen Stripe Payment Link setzen, Erfolgs-URL `.../dopaminmaxxer/?zustupf=<id>` (z. B. `?zustupf=p9`).
+- Spielerschutz: Monatslimit Standard CHF 30, selbst wählbar bis max. CHF 100 (Erhöhung nach 7 Tagen wirksam, Senkung sofort), Ausgaben-Übersicht, Selbstsperre (1 Woche / 1 Monat / dauerhaft), 18+-Bestätigung beim ersten Kauf. Keine Kaufangebote ausserhalb des Shops.
+- Einschränkung: Limit und Gutschrift laufen im Browser (localStorage). Für echten Betrieb gehören Gutschrift und Limitprüfung serverseitig hinter einen Stripe-Webhook.
 
 ## Steuerung
 

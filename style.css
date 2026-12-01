@@ -200,3 +200,28 @@ table.board tr.me td { color: var(--gold); font-weight: 800; }
 /* ---------- v8: Taler-Logo ---------- */
 .tl { display: inline-block; width: 1.05em; height: 1.05em; background: url(icons/taler.svg) center / contain no-repeat; vertical-align: -0.2em; margin-right: .12em; font-style: normal; }
 #bank::before { content: ""; display: inline-block; width: 34px; height: 34px; background: url(icons/taler.svg) center / contain no-repeat; vertical-align: -3px; margin-right: 6px; filter: drop-shadow(0 0 8px rgba(255, 210, 62, .6)); }
+
+/* ---------- v9: Taler-Shop ---------- */
+.shopbtn { margin-top: 10px; width: 100%; padding: 12px; border-radius: 14px; font: inherit; font-weight: 900; font-size: 16px; letter-spacing: .05em; color: #2a1a00; border: 0;
+  background: linear-gradient(180deg, #ffe58a, #ffb52e); box-shadow: 0 4px 0 #8a5a00, 0 0 22px rgba(255, 190, 60, .45); }
+.shopbtn .tl { width: 1.3em; height: 1.3em; vertical-align: -0.3em; }
+.store h2 { display: flex; align-items: center; gap: 8px; justify-content: center; }
+.tl.big { width: 38px; height: 38px; }
+.store .packs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.pack { position: relative; border: 1px solid #5a4380; border-radius: 16px; padding: 18px 4px 10px; color: var(--text); font: inherit;
+  background: linear-gradient(180deg, #2a1b45, #170e28); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pack.tagged { border-color: var(--gold); box-shadow: 0 0 18px rgba(255, 210, 62, .35); background: linear-gradient(180deg, #3a2a12, #1d1408); }
+.pack .ptag { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-style: normal; font-size: 9px; font-weight: 900; letter-spacing: .1em;
+  background: var(--gold); color: #2a1a00; padding: 3px 7px; border-radius: 8px; }
+.pack .stack { display: flex; justify-content: center; margin-bottom: 4px; min-height: 30px; }
+.pack .stack .tl { width: 26px; height: 26px; margin-right: -12px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6)); }
+.pack b { font-size: 13px; }
+.pack span { font-size: 11px; color: var(--dim); }
+.pack em { font-style: normal; font-weight: 900; font-size: 16px; margin-top: 4px; padding: 6px 10px; border-radius: 10px; background: linear-gradient(180deg, #23c4d6, #1478a8); }
+.pack:disabled { opacity: .4; }
+.pack:not(:disabled):active { transform: scale(.96); }
+.store .note { color: var(--gold) !important; text-align: center; font-weight: 700; }
+.limits { margin-top: 12px; background: var(--panel); border-radius: 12px; padding: 10px 12px; }
+.limits summary { cursor: pointer; color: var(--dim); font-weight: 700; }
+.limits select { margin-left: 8px; background: #1b1030; color: var(--text); border: 1px solid #3a2a5a; border-radius: 8px; padding: 4px 6px; font: inherit; }
+.limits .row2 .ghost { margin-top: 4px; }

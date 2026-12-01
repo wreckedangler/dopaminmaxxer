@@ -170,3 +170,23 @@ table.board tr.me td { color: var(--gold); font-weight: 800; }
 #overlay .panel .ghost + .ghost { margin-left: 0; }
 #bank { white-space: nowrap; }
 #goal span { white-space: nowrap; }
+
+/* ---------- v5: Sammlung & Premium ---------- */
+.panel h3 { margin: 14px 0 6px; font-size: 13px; letter-spacing: .15em; color: var(--dim); text-transform: uppercase; }
+.items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.item { background: var(--panel); border: 1px solid #3a2a5a; border-radius: 14px; padding: 10px 4px; color: var(--text); font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.item b { font-size: 13px; }
+.item span { font-size: 10px; color: var(--dim); text-align: center; line-height: 1.2; }
+.item.active { border-color: var(--cyan); box-shadow: 0 0 14px rgba(62, 242, 255, .45); }
+.item.active span { color: var(--cyan); font-weight: 800; }
+.item.locked { opacity: .45; }
+.item.prem.locked { opacity: .7; border-color: rgba(255, 210, 62, .5); }
+.item.prem.locked span { color: var(--gold); }
+.prev { display: block; width: 34px; height: 34px; }
+.prev.orb { border-radius: 50%; }
+.prev.tab { border-radius: 8px; width: 46px; }
+.big.premium { background: linear-gradient(180deg, #ffd23e, #c98a0a); color: #2a1a00; box-shadow: 0 5px 0 #6a4800, 0 0 30px rgba(255, 210, 62, .5); }
+.premok { color: var(--gold) !important; font-weight: 800; text-align: center; margin-top: 14px !important; }
+.unlock { margin-top: 12px; padding: 10px; border-radius: 12px; background: linear-gradient(90deg, rgba(255, 210, 62, .15), rgba(255, 62, 207, .15)); border: 1px solid rgba(255, 210, 62, .5); color: var(--gold); }
+.unlock small { color: var(--dim); }
+.row2 .ghost { padding: 10px 6px; font-size: 14px; }

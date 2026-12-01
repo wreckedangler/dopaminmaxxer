@@ -23,6 +23,12 @@ Aufs Handy: Seite im Browser öffnen → iOS Safari „Teilen → Zum Home-Bilds
 
 Alle Beträge sind Spielgeld (Anzeige in CHF), nichts ist auszahlbar.
 
+## Sammlung & Premium
+
+- Orb-Skins und Tische in `js/cosmetics.js`; ein Teil wird durch Erfolge freigeschaltet, der Rest durch den Premium-Pass. Rein optisch.
+- Premium-Kauf: In `js/cosmetics.js` `PREMIUM_URL` auf einen Stripe Payment Link setzen; als Erfolgs-URL `.../dopaminmaxxer/?premium=ok` hinterlegen.
+- Achtung: Die Freischaltung per URL ist nicht fälschungssicher. Für echten Verkauf braucht es eine serverseitige Prüfung (Stripe-Webhook → Supabase).
+
 ## Steuerung
 
 - Auf dem Feld ziehen = zielen (Magnet-Upgrade verstärkt den Effekt)

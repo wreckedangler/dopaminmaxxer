@@ -1,5 +1,6 @@
 import * as L from './logic.js';
 import { audioInit, sfx, setMuted, isMuted, musicTick, vib } from './audio.js';
+import * as K from './cosmetics.js';
 
 const $ = s => document.querySelector(s);
 const canvas = $('#board');
@@ -114,13 +115,17 @@ function drawGlow(c2, col, x, y, r, a = 1) {
 }
 
 // ---------- Meta (persistiert) ----------
-const META_DEFAULT = { best: 0, runs: 0, wins: 0, grand: 2500, bestHit: 0, muted: false, name: '' };
+const META_DEFAULT = { best: 0, runs: 0, wins: 0, grand: 2500, bestHit: 0, muted: false, name: '', skin: 'classic', table: 'neon', premium: false };
 function loadMeta() {
   try { return { ...META_DEFAULT, ...JSON.parse(localStorage.getItem('orbvault') || '{}') }; } catch { return { ...META_DEFAULT }; }
 }
 function saveMeta() { try { localStorage.setItem('orbvault', JSON.stringify(meta)); } catch { /* ignore */ } }
 const meta = loadMeta();
 setMuted(meta.muted);
+const premiumJustBought = K.initPremium(meta, saveMeta);
+let runSnap = { ...meta };
+const theme = () => K.currentTable(meta);
+const skin = () => K.currentSkin(meta);
 
 // ---------- Zustand ----------
 let S = L.newRunState();
@@ -173,16 +178,17 @@ function buildBackground() {
   bgCanvas = makeCanvas(w, h);
   const g = bgCanvas.getContext('2d');
   const lg = g.createLinearGradient(0, 0, 0, h);
-  lg.addColorStop(0, '#0d0719'); lg.addColorStop(0.6, '#140a28'); lg.addColorStop(1, '#07030d');
+  const th = theme();
+  lg.addColorStop(0, th.top); lg.addColorStop(0.6, th.mid); lg.addColorStop(1, th.bottom);
   g.fillStyle = lg; g.fillRect(0, 0, w, h);
   const blob = (x, y, r, col, a) => {
     const gr = g.createRadialGradient(x, y, 0, x, y, r);
     gr.addColorStop(0, rgba(col, a)); gr.addColorStop(1, rgba(col, 0));
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
   };
-  blob(w * 0.15, h * 0.2, w * 0.7, C.mag, 0.10);
-  blob(w * 0.9, h * 0.45, w * 0.7, C.cyan, 0.08);
-  blob(w * 0.5, h * 0.95, w * 0.8, C.violet, 0.12);
+  blob(w * 0.15, h * 0.2, w * 0.7, th.blobs[0], 0.10);
+  blob(w * 0.9, h * 0.45, w * 0.7, th.blobs[1], 0.08);
+  blob(w * 0.5, h * 0.95, w * 0.8, th.blobs[2], 0.12);
   for (let i = 0; i < 70; i++) { // Sterne
     g.fillStyle = `rgba(255,255,255,${0.1 + Math.random() * 0.35})`;
     g.fillRect(Math.random() * w, Math.random() * h * 0.8, 1, 1);
@@ -302,7 +308,7 @@ function updateBalls(dt) {
         const key = p.r + ',' + p.k;
         pegHeat.set(key, 1);
         b.squash = 1;
-        const col = b.col || (S.overdrive > 0 ? C.gold : C.cyan);
+        const col = b.col || (S.overdrive > 0 ? C.gold : K.skinColor(skin().glow, time));
         ring(pegX(p.r, p.k), pegY(p.r), col, 22, 0.35, 2);
         sparkBurst(pegX(p.r, p.k), pegY(p.r) - 4, 3, col, 120, 0.3, 300);
         sfx.peg(p.r);
@@ -605,12 +611,51 @@ function showStart() {
     <div class="stats"><div><b>${meta.best}</b><span>Rekord-Etage</span></div><div><b>${meta.bestHit ? fmtMult(meta.bestHit) : '–'}</b><span>Bester Treffer</span></div></div>
     <button class="big" id="go-t">🏆 WOCHENTURNIER</button>
     <p class="fine">${wk.replace('-W', ' · KW ')} · alle spielen denselben Zufall · Rangliste online</p>
-    <div class="row2"><button class="ghost" id="go-f">Freies Spiel</button><button class="ghost" id="board">Rangliste</button></div>
-    <p class="fine">Nur Spielgeld. Kein echtes Geld, nichts auszahlbar. · v4</p>
+    <div class="row2"><button class="ghost" id="go-f">Freies Spiel</button><button class="ghost" id="board">Rangliste</button><button class="ghost" id="coll">Sammlung</button></div>
+    <p class="fine">Nur Spielgeld. Kein echtes Geld, nichts auszahlbar. · v5</p>
   </div>`);
   $('#go-t').onclick = () => { audioInit(); sfx.clear(); closeOverlay(); newRun(true); };
   $('#go-f').onclick = () => { audioInit(); sfx.clear(); closeOverlay(); newRun(false); };
   $('#board').onclick = () => { audioInit(); sfx.click(); showBoard(); };
+  $('#coll').onclick = () => { audioInit(); sfx.click(); showCollection(); };
+}
+
+function itemCard(item, kind) {
+  const open = K.isUnlocked(item, meta);
+  const active = (kind === 'skin' ? skin().id : theme().id) === item.id;
+  let preview;
+  if (kind === 'skin') {
+    const c = item.core === 'rainbow' ? 'conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red)' : `radial-gradient(circle at 35% 30%, #fff 0 10%, rgb(${item.core}) 45%, rgb(${item.core.map(v => v * 0.3)}) 100%)`;
+    const g = item.glow === 'rainbow' ? '#fff' : `rgb(${item.glow})`;
+    preview = `<span class="prev orb" style="background:${c};box-shadow:0 0 14px ${g}"></span>`;
+  } else {
+    preview = `<span class="prev tab" style="background:linear-gradient(160deg, rgb(${item.blobs[0]}) , ${item.mid} 60%, rgb(${item.blobs[1]}))"></span>`;
+  }
+  return `<button class="item ${open ? '' : 'locked'} ${active ? 'active' : ''} ${item.premium ? 'prem' : ''}" data-kind="${kind}" data-id="${item.id}" ${open ? '' : 'disabled'}>
+    ${preview}<b>${item.name}</b><span>${open ? (active ? 'Aktiv' : 'Wählen') : (item.premium ? '★ Premium' : '🔒 ' + item.hint)}</span></button>`;
+}
+
+function showCollection() {
+  const prem = meta.premium
+    ? '<p class="premok">★ Premium aktiv – danke!</p>'
+    : `<button class="big premium" id="buyprem">★ PREMIUM · ${K.PREMIUM_PRICE}</button><p class="fine">Schaltet alle Premium-Skins und -Tische frei. Einmalig, kein Abo. Rein optisch – verändert keine Chancen.</p>`;
+  openOverlay(`<div class="panel scroll">
+    <h2>Sammlung</h2>
+    <h3>Orbs</h3><div class="items">${K.ORB_SKINS.map(i => itemCard(i, 'skin')).join('')}</div>
+    <h3>Tische</h3><div class="items">${K.TABLES.map(i => itemCard(i, 'table')).join('')}</div>
+    ${prem}
+    <button class="ghost" id="close">Zurück</button>
+  </div>`);
+  overlay.querySelectorAll('.item:not(.locked)').forEach(btn => btn.onclick = () => {
+    if (btn.dataset.kind === 'skin') meta.skin = btn.dataset.id; else { meta.table = btn.dataset.id; buildBackground(); }
+    saveMeta(); sfx.combo(); vib(15); showCollection();
+  });
+  const bp = $('#buyprem');
+  if (bp) bp.onclick = () => {
+    if (K.PREMIUM_URL) location.href = K.PREMIUM_URL;
+    else toast('Kauf ist noch nicht eingerichtet.');
+  };
+  $('#close').onclick = () => (playing ? closeOverlay() : showStart());
 }
 
 async function showBoard(highlight = null) {
@@ -654,6 +699,8 @@ function showShop() {
 function showEnd() {
   playing = false; updateButtons();
   meta.runs++; saveMeta();
+  const fresh = K.newlyUnlocked(runSnap, meta);
+  runSnap = { ...meta };
   const cleared = S.floor;
   const vault = cleared >= L.FLOORS;
   const missing = Math.max(0, L.floorTarget(S) - S.bankroll);
@@ -668,12 +715,14 @@ function showEnd() {
       <div><b>${S.stats.bestHit ? fmtMult(S.stats.bestHit) : '–'}</b><span>Bester Treffer</span></div>
       <div><b>${meta.best}</b><span>Rekord-Etage</span></div>
     </div>
+    ${fresh.length ? `<div class="unlock">🎁 Neu freigeschaltet: <b>${fresh.map(f => f.name).join(', ')}</b><br><small>In der Sammlung auswählen</small></div>` : ''}
     <div id="submit"></div>
     <button class="big" id="again">NOCHMAL</button>
     <button class="ghost" id="menu">Menü</button>
   </div>`);
   $('#again').onclick = () => { sfx.click(); closeOverlay(); newRun(tournament); };
   $('#menu').onclick = () => { sfx.click(); showStart(); };
+  if (fresh.length) { setTimeout(() => { sfx.sparkle(); confetti(100); }, 300); }
   if (tournament) setupSubmit(cleared, S.stats.peak, S.stats.drops);
   if (!pauseHintShown && Date.now() - sessionStart > 30 * 60 * 1000) {
     pauseHintShown = true;
@@ -805,7 +854,7 @@ function drawBoard() {
       if (x < -4 || x > w + 4) continue;
       const heat = pegHeat.get(r + ',' + k) || 0;
       const wave = Math.max(0, Math.sin(time * 2.2 - r * 0.55 - Math.abs(k - (r + 2) / 2) * 0.35));
-      const col = od ? C.gold : heat > 0 ? C.white : C.cyan;
+      const col = od ? C.gold : heat > 0 ? C.white : theme().peg;
       drawGlow(ctx, col, x, y, 9 + heat * 18 + wave * 3, 0.22 + wave * 0.18 + heat * 0.9);
     }
   }
@@ -880,7 +929,7 @@ function drawBoard() {
 function drawFloorGrid(od) {
   const top = G.slotY + G.slotH * 0.5, bottom = G.h;
   if (bottom - top < 20) return;
-  const col = od ? C.gold : C.mag;
+  const col = od ? C.gold : theme().grid;
   const horizon = top;
   ctx.save();
   ctx.beginPath(); ctx.rect(0, horizon, G.w, bottom - horizon); ctx.clip();
@@ -950,14 +999,16 @@ function drawBalls(od) {
   if (playing && !busy) {
     const ax = G.cx + aim * G.dx * 0.8, ay = G.y0 - 30 + Math.sin(time * 3) * 3;
     ctx.globalCompositeOperation = 'lighter';
-    for (let i = 1; i <= 4; i++) drawGlow(ctx, od ? C.gold : C.cyan, ax, ay + i * 7 + 6, 4, 0.5 - i * 0.1);
-    drawGlow(ctx, od ? C.gold : C.cyan, ax, ay, 28, 0.55);
+    const sk = skin(), sg = od ? C.gold : K.skinColor(sk.glow, time), sc = od ? C.gold : K.skinColor(sk.core, time);
+    for (let i = 1; i <= 4; i++) drawGlow(ctx, sg, ax, ay + i * 7 + 6, 4, 0.5 - i * 0.1);
+    drawGlow(ctx, sg, ax, ay, 28, 0.55);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(orbSprite(od ? C.gold : C.white), ax - BALL_R, ay - BALL_R, BALL_R * 2, BALL_R * 2);
+    ctx.drawImage(orbSprite(sc), ax - BALL_R, ay - BALL_R, BALL_R * 2, BALL_R * 2);
   }
   for (const b of balls) {
-    const col = b.col || (od ? C.gold : C.white);
-    const glowCol = b.col || (od ? C.gold : C.cyan);
+    const sk = skin();
+    const col = b.col || (od ? C.gold : K.skinColor(sk.core, time));
+    const glowCol = b.col || (od ? C.gold : K.skinColor(sk.glow, time));
     ctx.globalCompositeOperation = 'lighter';
     b.trail.forEach((p, i) => drawGlow(ctx, glowCol, p.x, p.y, BALL_R * 1.8 * (i / b.trail.length), 0.45 * (i / b.trail.length)));
     drawGlow(ctx, glowCol, b.x, b.y, BALL_R * 4, 0.7);
@@ -1354,6 +1405,7 @@ function frame(now) {
 
 updateHud();
 showStart();
+if (premiumJustBought) setTimeout(() => { toast('★ Premium freigeschaltet – viel Spass!', 3500); confetti(200); }, 400);
 requestAnimationFrame(frame);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

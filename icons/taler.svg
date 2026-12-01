@@ -1,64 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff4c2"/>
-      <stop offset="0.45" stop-color="#ffcf3a"/>
-      <stop offset="1" stop-color="#a86a00"/>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff7d6"/>
+      <stop offset="0.22" stop-color="#f2d47c"/>
+      <stop offset="0.5" stop-color="#c99a2e"/>
+      <stop offset="0.72" stop-color="#8a6416"/>
+      <stop offset="1" stop-color="#e6c56a"/>
     </linearGradient>
-    <radialGradient id="face" cx="0.4" cy="0.35" r="0.75">
-      <stop offset="0" stop-color="#3a1d63"/>
-      <stop offset="1" stop-color="#120624"/>
-    </radialGradient>
-    <linearGradient id="spoke" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fff0b0"/>
-      <stop offset="1" stop-color="#d08a00"/>
+    <linearGradient id="rimDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b8892a"/>
+      <stop offset="1" stop-color="#5c420c"/>
     </linearGradient>
-    <radialGradient id="orb" cx="0.38" cy="0.32" r="0.7">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="0.3" stop-color="#9ff9ff"/>
-      <stop offset="0.75" stop-color="#3ef2ff"/>
-      <stop offset="1" stop-color="#0a5a7a"/>
+    <radialGradient id="field" cx="0.42" cy="0.36" r="0.7">
+      <stop offset="0" stop-color="#fbe9a8"/>
+      <stop offset="0.55" stop-color="#d9b04a"/>
+      <stop offset="1" stop-color="#a77a1c"/>
     </radialGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#3ef2ff" stop-opacity="0.8"/>
-      <stop offset="1" stop-color="#3ef2ff" stop-opacity="0"/>
-    </radialGradient>
+    <linearGradient id="relief" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff4c4"/>
+      <stop offset="0.5" stop-color="#e3bd55"/>
+      <stop offset="1" stop-color="#b0821f"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.55"/>
+      <stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <path id="legend" d="M64 64 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0"/>
+    <clipPath id="coin"><circle cx="64" cy="64" r="62"/></clipPath>
   </defs>
-  <!-- Münzrand mit Tresor-Kerben -->
-  <circle cx="32" cy="32" r="30" fill="url(#rim)"/>
-  <g stroke="#7a4a00" stroke-width="1.6" stroke-linecap="round">
-    <line x1="32" y1="3.5" x2="32" y2="7.5" transform="rotate(0 32 32)"/>
-    <line x1="32" y1="3.5" x2="32" y2="7.5" transform="rotate(30 32 32)"/>
-    <line x1="32" y1="3.5" x2="32" y2="7.5" transform="rotate(60 32 32)"/>
-    <line x1="32" y1="3.5" x2="32" y2="7.5" transform="rotate(90 32 32)"/>
-    <line x1="32" y1="3.5" x2="32" y2="7.5" transform="rotate(120 32 32)"/>
-    <line x1="32" y1="3.5" x2="32" y2="7.5" transform="rotate(150 32 32)"/>
-    <line x1="32" y1="3.5" x2="32" y2="7.5" transform="rotate(180 32 32)"/>
-    <line x1="32" y1="3.5" x2="32" y2="7.5" transform="rotate(210 32 32)"/>
-    <line x1="32" y1="3.5" x2="32" y2="7.5" transform="rotate(240 32 32)"/>
-    <line x1="32" y1="3.5" x2="32" y2="7.5" transform="rotate(270 32 32)"/>
-    <line x1="32" y1="3.5" x2="32" y2="7.5" transform="rotate(300 32 32)"/>
-    <line x1="32" y1="3.5" x2="32" y2="7.5" transform="rotate(330 32 32)"/>
+
+  <!-- Rand mit Riffelung -->
+  <circle cx="64" cy="64" r="62" fill="url(#rimDark)"/>
+  <g stroke="#f6dc8c" stroke-width="1.2" opacity="0.8"><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(0 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(3 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(6 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(9 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(12 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(15 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(18 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(21 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(24 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(27 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(30 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(33 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(36 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(39 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(42 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(45 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(48 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(51 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(54 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(57 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(60 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(63 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(66 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(69 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(72 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(75 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(78 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(81 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(84 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(87 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(90 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(93 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(96 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(99 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(102 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(105 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(108 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(111 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(114 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(117 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(120 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(123 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(126 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(129 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(132 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(135 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(138 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(141 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(144 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(147 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(150 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(153 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(156 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(159 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(162 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(165 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(168 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(171 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(174 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(177 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(180 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(183 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(186 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(189 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(192 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(195 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(198 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(201 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(204 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(207 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(210 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(213 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(216 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(219 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(222 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(225 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(228 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(231 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(234 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(237 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(240 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(243 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(246 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(249 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(252 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(255 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(258 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(261 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(264 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(267 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(270 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(273 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(276 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(279 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(282 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(285 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(288 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(291 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(294 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(297 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(300 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(303 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(306 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(309 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(312 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(315 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(318 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(321 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(324 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(327 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(330 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(333 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(336 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(339 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(342 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(345 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(348 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(351 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(354 64 64)"/><line x1="64" y1="2.2" x2="64" y2="6.6" transform="rotate(357 64 64)"/></g>
+  <circle cx="64" cy="64" r="58.5" fill="url(#gold)"/>
+  <!-- erhabener Innenring -->
+  <circle cx="64" cy="64" r="54" fill="none" stroke="#6b4c0e" stroke-width="2.2" opacity="0.7"/>
+  <circle cx="64" cy="64" r="53" fill="url(#field)"/>
+  <circle cx="64" cy="64" r="53" fill="none" stroke="#fff2c0" stroke-width="0.8" opacity="0.6"/>
+
+  <!-- umlaufende Prägung -->
+  <text font-family="Didot, 'Bodoni 72', 'Times New Roman', Georgia, serif" font-size="11.5" font-weight="700" letter-spacing="3.2" fill="#6e4f10" opacity="0.85">
+    <textPath href="#legend" startOffset="0">VAULT ✦ TALER ✦ ORB VAULT ✦ MMXXVI ✦</textPath>
+  </text>
+  <text font-family="Didot, 'Bodoni 72', 'Times New Roman', Georgia, serif" font-size="11.5" font-weight="700" letter-spacing="3.2" fill="#fff3c8" opacity="0.5" transform="translate(-0.6 -0.6)">
+    <textPath href="#legend" startOffset="0">VAULT ✦ TALER ✦ ORB VAULT ✦ MMXXVI ✦</textPath>
+  </text>
+
+  <!-- Perlkranz -->
+  <circle cx="64" cy="64" r="32.5" fill="none" stroke="#7a5812" stroke-width="2.6" stroke-dasharray="0.1 4.25" stroke-linecap="round" opacity="0.75"/>
+
+  <!-- Monogramm V mit Relief -->
+  <g transform="translate(64 66)">
+    <path d="M-19 -20 L-8.5 -20 L0 6 L8.5 -20 L19 -20 L4.5 20 L-4.5 20 Z" fill="#5e430b" transform="translate(1.6 1.8)" opacity="0.75"/>
+    <path d="M-19 -20 L-8.5 -20 L0 6 L8.5 -20 L19 -20 L4.5 20 L-4.5 20 Z" fill="#fff6cf" transform="translate(-0.9 -0.9)" opacity="0.8"/>
+    <path d="M-19 -20 L-8.5 -20 L0 6 L8.5 -20 L19 -20 L4.5 20 L-4.5 20 Z" fill="url(#relief)"/>
+    <path d="M-19 -20 L-8.5 -20 L0 6" fill="none" stroke="#fffbe6" stroke-width="0.8" opacity="0.8"/>
+    <!-- kleiner Stern über dem V -->
+    <path d="M0 -30 L1.6 -26.4 L5.4 -25.6 L1.6 -24.8 L0 -21 L-1.6 -24.8 L-5.4 -25.6 L-1.6 -26.4 Z" fill="#fff3c2" stroke="#7a5812" stroke-width="0.5"/>
   </g>
-  <circle cx="32" cy="32" r="30" fill="none" stroke="#6b4100" stroke-width="1.5"/>
-  <!-- Tresorfläche -->
-  <circle cx="32" cy="32" r="22" fill="url(#face)" stroke="#5a3700" stroke-width="2"/>
-  <circle cx="32" cy="32" r="19" fill="none" stroke="#ffcf3a" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="2 2.2"/>
-  <!-- Tresor-Drehrad: 3 Speichen = 6 Arme mit Knäufen -->
-  <g stroke="url(#spoke)" stroke-width="3.2" stroke-linecap="round">
-    <line x1="32" y1="15" x2="32" y2="49"/>
-    <line x1="17.3" y1="23.5" x2="46.7" y2="40.5"/>
-    <line x1="17.3" y1="40.5" x2="46.7" y2="23.5"/>
+
+  <!-- Glanz -->
+  <g clip-path="url(#coin)">
+    <ellipse cx="42" cy="30" rx="46" ry="30" fill="url(#shine)" transform="rotate(-28 42 30)"/>
   </g>
-  <g fill="#ffe08a" stroke="#8a5a00" stroke-width="1">
-    <circle cx="32" cy="15" r="2.8"/><circle cx="32" cy="49" r="2.8"/>
-    <circle cx="17.3" cy="23.5" r="2.8"/><circle cx="46.7" cy="40.5" r="2.8"/>
-    <circle cx="17.3" cy="40.5" r="2.8"/><circle cx="46.7" cy="23.5" r="2.8"/>
-  </g>
-  <!-- Orb im Zentrum -->
-  <circle cx="32" cy="32" r="11" fill="url(#glow)"/>
-  <circle cx="32" cy="32" r="7.2" fill="url(#orb)" stroke="#0b2f40" stroke-width="1"/>
-  <ellipse cx="29.6" cy="29.2" rx="2.4" ry="1.5" fill="#fff" opacity="0.9" transform="rotate(-35 29.6 29.2)"/>
-  <!-- Glanz auf dem Rand -->
-  <path d="M10 22 A24 24 0 0 1 30 6" fill="none" stroke="#fff" stroke-opacity="0.65" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="64" cy="64" r="62" fill="none" stroke="#3d2b05" stroke-width="1.2" opacity="0.7"/>
 </svg>

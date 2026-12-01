@@ -13,7 +13,8 @@ const C = {
 
 // unlock: (meta) => boolean  ·  premium: nur mit Pass
 export const ORB_SKINS = [
-  { id: 'classic', name: 'Classic', core: C.white, glow: C.cyan, hint: 'Standard' },
+  { id: 'pearl', name: 'Perle', core: [250, 246, 236], glow: [233, 196, 106], hint: 'Standard' },
+  { id: 'classic', name: 'Neon', core: C.white, glow: C.cyan, hint: 'Standard' },
   { id: 'ember', name: 'Glut', core: C.orange, glow: C.red, hint: 'Etage 3 erreichen', unlock: m => m.best >= 3 },
   { id: 'toxic', name: 'Gift', core: C.lime, glow: C.green, hint: '10 Runs spielen', unlock: m => m.runs >= 10 },
   { id: 'ice', name: 'Eis', core: C.ice, glow: C.cyan, hint: 'Einen 25x treffen', unlock: m => m.bestHit >= 20 },
@@ -24,6 +25,7 @@ export const ORB_SKINS = [
 ];
 
 export const TABLES = [
+  { id: 'noir', name: 'Noir', blobs: [[150, 115, 50], [90, 75, 55], [60, 45, 25]], peg: [233, 196, 106], grid: [233, 196, 106], top: '#0b0a0a', mid: '#100f0d', bottom: '#050505', hint: 'Standard' },
   { id: 'neon', name: 'Neon', blobs: [C.mag, C.cyan, C.violet], peg: C.cyan, grid: C.mag, top: '#0d0719', mid: '#140a28', bottom: '#07030d', hint: 'Standard' },
   { id: 'deep', name: 'Tiefsee', blobs: [[20, 120, 200], [40, 220, 200], [20, 60, 140]], peg: [80, 230, 255], grid: [40, 160, 255], top: '#020a14', mid: '#04182a', bottom: '#01050a', hint: 'Etage 5 erreichen', unlock: m => m.best >= 5 },
   { id: 'matrix', name: 'Matrix', blobs: [[20, 200, 80], [60, 255, 120], [10, 80, 40]], peg: [90, 255, 140], grid: [40, 200, 90], top: '#010a04', mid: '#02140a', bottom: '#000502', hint: 'Premium', premium: true },

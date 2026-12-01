@@ -115,7 +115,7 @@ function drawGlow(c2, col, x, y, r, a = 1) {
 }
 
 // ---------- Meta (persistiert) ----------
-const META_DEFAULT = { best: 0, runs: 0, wins: 0, grand: 2500, bestHit: 0, muted: false, name: '', skin: 'classic', table: 'neon', premium: false };
+const META_DEFAULT = { best: 0, runs: 0, wins: 0, grand: 2500, bestHit: 0, muted: false, name: '', skin: 'classic', table: 'neon', premium: false, boosts: 0, zustupfLog: [] };
 function loadMeta() {
   try { return { ...META_DEFAULT, ...JSON.parse(localStorage.getItem('orbvault') || '{}') }; } catch { return { ...META_DEFAULT }; }
 }
@@ -123,6 +123,7 @@ function saveMeta() { try { localStorage.setItem('orbvault', JSON.stringify(meta
 const meta = loadMeta();
 setMuted(meta.muted);
 const premiumJustBought = K.initPremium(meta, saveMeta);
+const zustupfJustBought = K.initZustupf(meta, saveMeta);
 let runSnap = { ...meta };
 const theme = () => K.currentTable(meta);
 const skin = () => K.currentSkin(meta);
@@ -611,11 +612,12 @@ function showStart() {
     <div class="stats"><div><b>${meta.best}</b><span>Rekord-Etage</span></div><div><b>${meta.bestHit ? fmtMult(meta.bestHit) : '–'}</b><span>Bester Treffer</span></div></div>
     <button class="big" id="go-t">🏆 WOCHENTURNIER</button>
     <p class="fine">${wk.replace('-W', ' · KW ')} · alle spielen denselben Zufall · Rangliste online</p>
+    ${meta.boosts ? `<label class="boost"><input type="checkbox" id="useboost"> Startbonus nutzen: ${fmt(K.ZUSTUPF_START)} statt ${fmt(L.START_BANKROLL)} (noch ${meta.boosts})</label>` : ''}
     <div class="row2"><button class="ghost" id="go-f">Freies Spiel</button><button class="ghost" id="board">Rangliste</button><button class="ghost" id="coll">Sammlung</button></div>
-    <p class="fine">Nur Spielgeld. Kein echtes Geld, nichts auszahlbar. · v5</p>
+    <p class="fine">Nur Spielgeld. Kein echtes Geld, nichts auszahlbar. · v6</p>
   </div>`);
   $('#go-t').onclick = () => { audioInit(); sfx.clear(); closeOverlay(); newRun(true); };
-  $('#go-f').onclick = () => { audioInit(); sfx.clear(); closeOverlay(); newRun(false); };
+  $('#go-f').onclick = () => { audioInit(); sfx.clear(); const ub = $('#useboost'); const use = !!(ub && ub.checked); closeOverlay(); newRun(false, use); };
   $('#board').onclick = () => { audioInit(); sfx.click(); showBoard(); };
   $('#coll').onclick = () => { audioInit(); sfx.click(); showCollection(); };
 }
@@ -644,12 +646,30 @@ function showCollection() {
     <h3>Orbs</h3><div class="items">${K.ORB_SKINS.map(i => itemCard(i, 'skin')).join('')}</div>
     <h3>Tische</h3><div class="items">${K.TABLES.map(i => itemCard(i, 'table')).join('')}</div>
     ${prem}
+    <h3>Zustupf</h3>
+    <div class="zustupf">
+      <p><b>${K.ZUSTUPF_BOOSTS}× Startbonus</b> für ${K.ZUSTUPF_PRICE}: Freie Runs starten mit ${fmt(K.ZUSTUPF_START)} statt ${fmt(L.START_BANKROLL)} Spielgeld. Gilt nicht im Wochenturnier. Spielgeld ist nicht auszahlbar.</p>
+      <p class="fine">Du hast noch ${meta.boosts} Startbonus. Käufe diesen Monat: ${K.zustupfThisMonth(meta)} / ${K.ZUSTUPF_MONTHLY_LIMIT}</p>
+      ${K.zustupfThisMonth(meta) >= K.ZUSTUPF_MONTHLY_LIMIT
+        ? '<p class="fine">Monatslimit erreicht.</p>'
+        : `<label class="boost"><input type="checkbox" id="age18"> Ich bin mindestens 18 Jahre alt</label>
+           <button class="ghost buyz" id="buyz" disabled>Zustupf kaufen · ${K.ZUSTUPF_PRICE}</button>`}
+    </div>
     <button class="ghost" id="close">Zurück</button>
   </div>`);
   overlay.querySelectorAll('.item:not(.locked)').forEach(btn => btn.onclick = () => {
     if (btn.dataset.kind === 'skin') meta.skin = btn.dataset.id; else { meta.table = btn.dataset.id; buildBackground(); }
     saveMeta(); sfx.combo(); vib(15); showCollection();
   });
+  const age = $('#age18'), bz = $('#buyz');
+  if (age && bz) {
+    age.onchange = () => { bz.disabled = !age.checked; };
+    bz.onclick = () => {
+      if (!age.checked) return;
+      if (K.ZUSTUPF_URL) location.href = K.ZUSTUPF_URL;
+      else toast('Kauf ist noch nicht eingerichtet.');
+    };
+  }
   const bp = $('#buyprem');
   if (bp) bp.onclick = () => {
     if (K.PREMIUM_URL) location.href = K.PREMIUM_URL;
@@ -776,10 +796,11 @@ function showInfo() {
   $('#close').onclick = () => closeOverlay();
 }
 
-function newRun(isTournament = false) {
+function newRun(isTournament = false, useBoost = false) {
   tournament = isTournament;
   rng = tournament ? L.makeRng(weekSeed(isoWeek())) : L.makeRng();
   S = L.newRunState();
+  if (!tournament && useBoost && meta.boosts > 0) { meta.boosts--; saveMeta(); S.bankroll = K.ZUSTUPF_START; S.stats.peak = S.bankroll; }
   shownBank = S.bankroll;
   reelsV = [{}, {}, {}];
   sticky = null; loseV = 0;
@@ -1405,6 +1426,7 @@ function frame(now) {
 
 updateHud();
 showStart();
+if (zustupfJustBought) setTimeout(() => toast(`Danke! ${K.ZUSTUPF_BOOSTS} Startboni gutgeschrieben.`, 3500), 500);
 if (premiumJustBought) setTimeout(() => { toast('★ Premium freigeschaltet – viel Spass!', 3500); confetti(200); }, 400);
 requestAnimationFrame(frame);
 

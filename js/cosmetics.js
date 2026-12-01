@@ -67,3 +67,26 @@ export function skinColor(c, t) {
 export function newlyUnlocked(before, after) {
   return [...ORB_SKINS, ...TABLES].filter(i => !i.premium && i.unlock && !i.unlock(before) && i.unlock(after));
 }
+
+// ---- Zustupf: festes Angebot, 3 Startboni für freie Runs ----
+// Stripe Payment Link eintragen; Erfolgs-URL: https://wreckedangler.github.io/dopaminmaxxer/?zustupf=ok
+export const ZUSTUPF_URL = '';
+export const ZUSTUPF_PRICE = 'CHF 5.00';
+export const ZUSTUPF_BOOSTS = 3;
+export const ZUSTUPF_START = 300; // Startgeld mit Bonus (statt 100)
+export const ZUSTUPF_MONTHLY_LIMIT = 3;
+
+const monthKey = () => new Date().toISOString().slice(0, 7);
+export function zustupfThisMonth(meta) {
+  return (meta.zustupfLog || []).filter(d => d.startsWith(monthKey())).length;
+}
+export function initZustupf(meta, saveMeta) {
+  const p = new URLSearchParams(location.search);
+  if (p.get('zustupf') !== 'ok') return false;
+  meta.zustupfLog = meta.zustupfLog || [];
+  meta.zustupfLog.push(new Date().toISOString());
+  meta.boosts = (meta.boosts || 0) + ZUSTUPF_BOOSTS;
+  saveMeta();
+  history.replaceState(null, '', location.pathname);
+  return true;
+}

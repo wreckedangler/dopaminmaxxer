@@ -190,3 +190,9 @@ table.board tr.me td { color: var(--gold); font-weight: 800; }
 .unlock { margin-top: 12px; padding: 10px; border-radius: 12px; background: linear-gradient(90deg, rgba(255, 210, 62, .15), rgba(255, 62, 207, .15)); border: 1px solid rgba(255, 210, 62, .5); color: var(--gold); }
 .unlock small { color: var(--dim); }
 .row2 .ghost { padding: 10px 6px; font-size: 14px; }
+.boost { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 13px; color: var(--dim); margin: 10px 0 4px; }
+.boost input { width: 18px; height: 18px; accent-color: var(--cyan); }
+.zustupf { background: var(--panel); border: 1px solid #3a2a5a; border-radius: 14px; padding: 12px; }
+.zustupf p { margin: 4px 0; font-size: 14px; }
+.buyz { width: 100%; margin-top: 6px; }
+.buyz:disabled { opacity: .4; }

@@ -29,6 +29,12 @@ Alle Beträge sind Spielgeld (Anzeige in CHF), nichts ist auszahlbar.
 - Premium-Kauf: In `js/cosmetics.js` `PREMIUM_URL` auf einen Stripe Payment Link setzen; als Erfolgs-URL `.../dopaminmaxxer/?premium=ok` hinterlegen.
 - Achtung: Die Freischaltung per URL ist nicht fälschungssicher. Für echten Verkauf braucht es eine serverseitige Prüfung (Stripe-Webhook → Supabase).
 
+## Zustupf
+
+- Festes Angebot: CHF 5 für 3 Startboni (freies Spiel startet mit CHF 300 statt 100 Spielgeld). Nicht im Turnier, kein Countdown, nicht auf dem Verloren-Screen.
+- Kauf nur mit 18+-Bestätigung, max. 3 pro Monat (Werte in `js/cosmetics.js`).
+- `ZUSTUPF_URL` auf Stripe Payment Link setzen, Erfolgs-URL `.../dopaminmaxxer/?zustupf=ok`. Gleiche Einschränkung wie Premium: nicht fälschungssicher ohne Webhook.
+
 ## Steuerung
 
 - Auf dem Feld ziehen = zielen (Magnet-Upgrade verstärkt den Effekt)

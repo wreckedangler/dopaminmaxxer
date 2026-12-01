@@ -10,7 +10,8 @@ const fx = fxc.getContext('2d');
 let rng = L.makeRng();
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const num = n => Math.round(n).toLocaleString('de-CH');
-const fmt = n => 'CHF ' + num(n);
+const CUR = '◈'; // Vault-Taler, reine Spielwährung
+const fmt = n => CUR + ' ' + num(n);
 const SB_URL = 'https://fdscunruneukpgdsqgmk.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkc2N1bnJ1bmV1a3BnZHNxZ21rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2Nzk2NzcsImV4cCI6MjExMTI1NTY3N30.mcTJapOPA0ZI_3QvnMqR_3EblO1hcmfxbQAbxE1VblA';
 function isoWeek(d = new Date()) {
@@ -105,7 +106,7 @@ function billSprite(v) {
   g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 2; g.strokeRect(4, 4, 112, 52);
   g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.arc(88, 30, 18, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#fff'; g.font = '900 24px system-ui'; g.textBaseline = 'middle'; g.fillText(String(v), 12, 32);
-  g.font = '800 10px system-ui'; g.fillText('CHF · SPIELGELD', 12, 13);
+  g.font = '800 10px system-ui'; g.fillText('◈ VAULT-TALER', 12, 13);
   spriteCache.set(key, c); return c;
 }
 function drawGlow(c2, col, x, y, r, a = 1) {
@@ -614,7 +615,7 @@ function showStart() {
     <p class="fine">${wk.replace('-W', ' · KW ')} · alle spielen denselben Zufall · Rangliste online</p>
     ${meta.boosts ? `<label class="boost"><input type="checkbox" id="useboost"> Startbonus nutzen: ${fmt(K.ZUSTUPF_START)} statt ${fmt(L.START_BANKROLL)} (noch ${meta.boosts})</label>` : ''}
     <div class="row2"><button class="ghost" id="go-f">Freies Spiel</button><button class="ghost" id="board">Rangliste</button><button class="ghost" id="coll">Sammlung</button></div>
-    <p class="fine">Nur Spielgeld. Kein echtes Geld, nichts auszahlbar. · v6</p>
+    <p class="fine">◈ = Vault-Taler, reine Spielwährung. Nicht auszahlbar. · v7</p>
   </div>`);
   $('#go-t').onclick = () => { audioInit(); sfx.clear(); closeOverlay(); newRun(true); };
   $('#go-f').onclick = () => { audioInit(); sfx.clear(); const ub = $('#useboost'); const use = !!(ub && ub.checked); closeOverlay(); newRun(false, use); };
@@ -648,7 +649,7 @@ function showCollection() {
     ${prem}
     <h3>Zustupf</h3>
     <div class="zustupf">
-      <p><b>${K.ZUSTUPF_BOOSTS}× Startbonus</b> für ${K.ZUSTUPF_PRICE}: Freie Runs starten mit ${fmt(K.ZUSTUPF_START)} statt ${fmt(L.START_BANKROLL)} Spielgeld. Gilt nicht im Wochenturnier. Spielgeld ist nicht auszahlbar.</p>
+      <p><b>${K.ZUSTUPF_BOOSTS}× Startbonus</b> für ${K.ZUSTUPF_PRICE}: Freie Runs starten mit ${fmt(K.ZUSTUPF_START)} statt ${fmt(L.START_BANKROLL)} Vault-Taler. Gilt nicht im Wochenturnier. Taler sind nicht auszahlbar.</p>
       <p class="fine">Du hast noch ${meta.boosts} Startbonus. Käufe diesen Monat: ${K.zustupfThisMonth(meta)} / ${K.ZUSTUPF_MONTHLY_LIMIT}</p>
       ${K.zustupfThisMonth(meta) >= K.ZUSTUPF_MONTHLY_LIMIT
         ? '<p class="fine">Monatslimit erreicht.</p>'
@@ -790,7 +791,8 @@ function showInfo() {
     <p>Jackpot-Rad: ${L.JACKPOTS.map(j => `${j.label} ${Math.round(j.p * 100)} %`).join(' · ')}. Die Felder auf dem Rad sind genau so gross wie ihre Chance.</p>
     <p>Pity: Nach 15 Würfen ohne 4x oder mehr steigt die Chance auf die Rand-Slots, bis du einen triffst.</p>
     <p>Endlos-Modus: Nach dem Vault wächst das Ziel pro Etage ×${L.ENDLESS_GROWTH}, und alle Slots werden um ${Math.round((1 - L.HOUSE_EDGE_STEP) * 100)} % schwächer.</p>
-    <p>Wochenturnier: Alle spielen in derselben Kalenderwoche denselben Zufall. Gleiche Entscheidungen führen zum gleichen Ergebnis. Alles ist Spielgeld.</p>
+    <p>Wochenturnier: Alle spielen in derselben Kalenderwoche denselben Zufall. Gleiche Entscheidungen führen zum gleichen Ergebnis.</p>
+    <p>◈ Vault-Taler sind eine reine Spielwährung ohne Geldwert und nicht auszahlbar.</p>
     <button class="ghost" id="close">Schliessen</button>
   </div>`);
   $('#close').onclick = () => closeOverlay();

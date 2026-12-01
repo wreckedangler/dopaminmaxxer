@@ -21,7 +21,7 @@ Aufs Handy: Seite im Browser öffnen → iOS Safari „Teilen → Zum Home-Bilds
 - **Freies Spiel**: zufälliger Seed, keine Rangliste.
 - Nach Etage 8 (Vault) folgt der **Endlos-Modus**: Ziel ×3 pro Etage, alle Slots −20 % pro Etage.
 
-Alle Beträge sind Spielgeld (Anzeige in CHF), nichts ist auszahlbar.
+Spielwährung sind ◈ Vault-Taler ohne Geldwert, nichts ist auszahlbar. Echte Franken erscheinen nur bei Käufen im Shop.
 
 ## Sammlung & Premium
 
@@ -31,7 +31,7 @@ Alle Beträge sind Spielgeld (Anzeige in CHF), nichts ist auszahlbar.
 
 ## Zustupf
 
-- Festes Angebot: CHF 5 für 3 Startboni (freies Spiel startet mit CHF 300 statt 100 Spielgeld). Nicht im Turnier, kein Countdown, nicht auf dem Verloren-Screen.
+- Festes Angebot: CHF 5 für 3 Startboni (freies Spiel startet mit ◈ 300 statt 100 Vault-Talern). Nicht im Turnier, kein Countdown, nicht auf dem Verloren-Screen.
 - Kauf nur mit 18+-Bestätigung, max. 3 pro Monat (Werte in `js/cosmetics.js`).
 - `ZUSTUPF_URL` auf Stripe Payment Link setzen, Erfolgs-URL `.../dopaminmaxxer/?zustupf=ok`. Gleiche Einschränkung wie Premium: nicht fälschungssicher ohne Webhook.
 

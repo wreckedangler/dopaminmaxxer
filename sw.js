@@ -1,5 +1,5 @@
 // Offline-Cache. Bei jedem Release VERSION erhöhen.
-const VERSION = 'orbvault-v6';
+const VERSION = 'orbvault-v7';
 const FILES = ['./', 'index.html', 'style.css', 'js/game.js', 'js/logic.js', 'js/audio.js', 'js/cosmetics.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/maskable-512.png'];
 

@@ -196,3 +196,7 @@ table.board tr.me td { color: var(--gold); font-weight: 800; }
 .zustupf p { margin: 4px 0; font-size: 14px; }
 .buyz { width: 100%; margin-top: 6px; }
 .buyz:disabled { opacity: .4; }
+
+/* ---------- v8: Taler-Logo ---------- */
+.tl { display: inline-block; width: 1.05em; height: 1.05em; background: url(icons/taler.svg) center / contain no-repeat; vertical-align: -0.2em; margin-right: .12em; font-style: normal; }
+#bank::before { content: ""; display: inline-block; width: 34px; height: 34px; background: url(icons/taler.svg) center / contain no-repeat; vertical-align: -3px; margin-right: 6px; filter: drop-shadow(0 0 8px rgba(255, 210, 62, .6)); }

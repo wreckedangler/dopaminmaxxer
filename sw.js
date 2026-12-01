@@ -1,7 +1,7 @@
 // Offline-Cache. Bei jedem Release VERSION erhöhen.
-const VERSION = 'orbvault-v7';
+const VERSION = 'orbvault-v8';
 const FILES = ['./', 'index.html', 'style.css', 'js/game.js', 'js/logic.js', 'js/audio.js', 'js/cosmetics.js', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/maskable-512.png'];
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/maskable-512.png', 'icons/taler.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

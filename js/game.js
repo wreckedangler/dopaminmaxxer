@@ -54,6 +54,11 @@ const tierColor = m => (m >= 20 ? C.gold : m >= 4 ? C.mag : m >= 1 ? C.cyan : C.
 
 // ---------- Sprites (vorgerendert, additiv gezeichnet = schnell auf dem Handy) ----------
 const spriteCache = new Map();
+const talerImg = new Image();
+let talerReady = false;
+talerImg.onload = () => { talerReady = true; spriteCache.delete('coin'); for (const k of [...spriteCache.keys()]) if (k.startsWith('bill')) spriteCache.delete(k); };
+talerImg.src = 'icons/taler.svg';
+const rich = t => String(t).replaceAll('◈', '<i class="tl"></i>');
 function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function glowSprite(col) {
   const key = 'g' + col;
@@ -85,13 +90,10 @@ function orbSprite(col) {
 function coinSprite() {
   if (spriteCache.has('coin')) return spriteCache.get('coin');
   const c = makeCanvas(64, 64), g = c.getContext('2d');
-  const gr = g.createRadialGradient(22, 20, 2, 32, 32, 32);
-  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#e4e8ef'); gr.addColorStop(0.8, '#9aa3b2'); gr.addColorStop(1, '#5f6775');
-  g.fillStyle = gr; g.beginPath(); g.arc(32, 32, 30, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = '#4b5260'; g.lineWidth = 3; g.stroke();
-  g.setLineDash([2, 2]); g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 2; g.beginPath(); g.arc(32, 32, 26, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
-  g.fillStyle = '#3d4350'; g.font = '900 30px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('5', 32, 34);
-  spriteCache.set('coin', c); return c;
+  if (talerReady) g.drawImage(talerImg, 0, 0, 64, 64);
+  else { g.fillStyle = '#ffcf3a'; g.beginPath(); g.arc(32, 32, 30, 0, Math.PI * 2); g.fill(); }
+  if (talerReady) spriteCache.set('coin', c);
+  return c;
 }
 // Stilisierte Spielgeld-Note (bewusst kein echtes Banknoten-Design)
 function billSprite(v) {
@@ -104,10 +106,11 @@ function billSprite(v) {
   gr.addColorStop(0, a); gr.addColorStop(1, b);
   g.fillStyle = gr; g.fillRect(0, 0, 120, 60);
   g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 2; g.strokeRect(4, 4, 112, 52);
-  g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.arc(88, 30, 18, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#fff'; g.font = '900 24px system-ui'; g.textBaseline = 'middle'; g.fillText(String(v), 12, 32);
-  g.font = '800 10px system-ui'; g.fillText('◈ VAULT-TALER', 12, 13);
-  spriteCache.set(key, c); return c;
+  if (talerReady) g.drawImage(talerImg, 70, 12, 36, 36);
+  g.font = '800 10px system-ui'; g.fillText('VAULT-TALER', 12, 13);
+  if (talerReady) spriteCache.set(key, c);
+  return c;
 }
 function drawGlow(c2, col, x, y, r, a = 1) {
   if (a <= 0.003) return;
@@ -255,7 +258,7 @@ function floatText(x, y, text, col = C.white, size = 18) { floats.push({ x, y, t
 function showBanner(text, sub = '', col = C.gold, life = 1.6) { banner = { text, sub, col, t: 0, life }; }
 function doFlash(a, col = C.white) { flash = Math.max(flash, a); flashCol = col; }
 function toast(msg, ms = 2200) {
-  const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden');
+  const t = $('#toast'); t.innerHTML = rich(msg); t.classList.remove('hidden');
   clearTimeout(toast._h); toast._h = setTimeout(() => t.classList.add('hidden'), ms);
 }
 let lastBump = 0;
@@ -601,7 +604,7 @@ async function handleFloorState() {
 
 // ---------- Overlays ----------
 const overlay = $('#overlay');
-function openOverlay(html) { overlay.innerHTML = html; overlay.classList.remove('hidden'); }
+function openOverlay(html) { overlay.innerHTML = rich(html); overlay.classList.remove('hidden'); }
 function closeOverlay() { overlay.classList.add('hidden'); overlay.innerHTML = ''; }
 
 function showStart() {
@@ -615,7 +618,7 @@ function showStart() {
     <p class="fine">${wk.replace('-W', ' · KW ')} · alle spielen denselben Zufall · Rangliste online</p>
     ${meta.boosts ? `<label class="boost"><input type="checkbox" id="useboost"> Startbonus nutzen: ${fmt(K.ZUSTUPF_START)} statt ${fmt(L.START_BANKROLL)} (noch ${meta.boosts})</label>` : ''}
     <div class="row2"><button class="ghost" id="go-f">Freies Spiel</button><button class="ghost" id="board">Rangliste</button><button class="ghost" id="coll">Sammlung</button></div>
-    <p class="fine">◈ = Vault-Taler, reine Spielwährung. Nicht auszahlbar. · v7</p>
+    <p class="fine">◈ Vault-Taler sind eine reine Spielwährung. Nicht auszahlbar. · v8</p>
   </div>`);
   $('#go-t').onclick = () => { audioInit(); sfx.clear(); closeOverlay(); newRun(true); };
   $('#go-f').onclick = () => { audioInit(); sfx.clear(); const ub = $('#useboost'); const use = !!(ub && ub.checked); closeOverlay(); newRun(false, use); };
@@ -817,14 +820,14 @@ function updateButtons() {
   const dis = !playing || busy;
   document.querySelectorAll('.stake').forEach(b => { b.disabled = dis; });
   const s = L.stakeFor(S, 'safe'), n = L.stakeFor(S, 'normal');
-  $('#st-safe').textContent = fmt(s);
-  $('#st-normal').textContent = fmt(n);
-  $('#st-allin').textContent = `5×${fmt(n)}`;
+  $('#st-safe').innerHTML = rich(fmt(s));
+  $('#st-normal').innerHTML = rich(fmt(n));
+  $('#st-allin').innerHTML = rich(`5×${fmt(n)}`);
 }
 function updateHud() {
   $('#floor').textContent = (tournament ? '🏆 ' : '') + (L.isEndless(S) ? `ENDLOS · ETAGE ${S.floor + 1}` : S.floor === L.FLOORS - 1 ? 'THE VAULT' : `ETAGE ${S.floor + 1}/${L.FLOORS}`);
-  $('#grand').textContent = `GRAND ${fmt(meta.grand)}`;
-  $('#target').textContent = `Ziel ${fmt(L.floorTarget(S))}`;
+  $('#grand').innerHTML = rich(`GRAND ${fmt(meta.grand)}`);
+  $('#target').innerHTML = rich(`Ziel ${fmt(L.floorTarget(S))}`);
   const d = $('#drops');
   d.textContent = `${S.dropsLeft} Würfe`;
   d.classList.toggle('low', S.dropsLeft <= 2 && playing);
@@ -934,8 +937,7 @@ function drawBoard() {
     ctx.font = `900 ${f.size * s}px system-ui, sans-serif`;
     ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,4,16,0.9)';
     const y = f.y - p * 46;
-    ctx.strokeText(f.text, f.x, y);
-    ctx.fillStyle = rgba(f.col, 1); ctx.fillText(f.text, f.x, y);
+    richLine(ctx, f.text, f.x, y, f.size * s, (t, tx) => { ctx.strokeText(t, tx, y); ctx.fillStyle = rgba(f.col, 1); ctx.fillText(t, tx, y); });
   }
   ctx.globalAlpha = 1;
 
@@ -1126,17 +1128,42 @@ function drawReels(od) {
 }
 
 // ---------- Zeichnen: FX-Layer (ganzer Bildschirm) ----------
+// Zeichnet Text, in dem '◈' durch das Taler-Logo ersetzt wird. seg(text, x) zeichnet ein Textstück linksbündig.
+function richLine(c2, text, x, y, size, seg) {
+  const parts = String(text).split('◈');
+  if (parts.length === 1) { c2.textAlign = 'center'; seg(text, x, true); return; }
+  const icon = size * 0.95, gap = size * 0.12;
+  const pieces = [];
+  parts.forEach((p, i) => {
+    const t = i > 0 ? p.replace(/^ /, '') : p.replace(/ $/, '');
+    if (t) pieces.push({ t, w: c2.measureText(t).width });
+    if (i < parts.length - 1) pieces.push({ icon: true, w: icon + gap * (t ? 2 : 1) });
+  });
+  const total = pieces.reduce((a, p) => a + p.w, 0);
+  let cx = x - total / 2;
+  c2.textAlign = 'left';
+  for (const p of pieces) {
+    if (p.icon) {
+      if (talerReady) c2.drawImage(talerImg, cx + gap, y - icon / 2 - size * 0.04, icon, icon);
+    } else seg(p.t, cx, false);
+    cx += p.w;
+  }
+  c2.textAlign = 'center';
+}
+
 function fancyText(c2, text, x, y, size, col, { extrude = true, stroke = true } = {}) {
   c2.font = `900 ${size}px system-ui, -apple-system, sans-serif`;
-  c2.textAlign = 'center'; c2.textBaseline = 'middle';
-  if (extrude) {
-    c2.fillStyle = rgba(col.map(v => v * 0.25), 1);
-    for (let i = Math.round(size * 0.12); i > 0; i -= 1) c2.fillText(text, x, y + i);
-  }
-  if (stroke) { c2.lineWidth = Math.max(4, size * 0.12); c2.strokeStyle = '#0b0614'; c2.lineJoin = 'round'; c2.strokeText(text, x, y); }
+  c2.textBaseline = 'middle';
   const gr = c2.createLinearGradient(0, y - size / 2, 0, y + size / 2);
   gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, rgba(col.map(v => Math.min(255, v + 60)), 1)); gr.addColorStop(0.55, rgba(col, 1)); gr.addColorStop(1, rgba(col.map(v => v * 0.6), 1));
-  c2.fillStyle = gr; c2.fillText(text, x, y);
+  richLine(c2, text, x, y, size, (t, tx) => {
+    if (extrude) {
+      c2.fillStyle = rgba(col.map(v => v * 0.25), 1);
+      for (let i = Math.round(size * 0.12); i > 0; i -= 1) c2.fillText(t, tx, y + i);
+    }
+    if (stroke) { c2.lineWidth = Math.max(4, size * 0.12); c2.strokeStyle = '#0b0614'; c2.lineJoin = 'round'; c2.strokeText(t, tx, y); }
+    c2.fillStyle = gr; c2.fillText(t, tx, y);
+  });
 }
 
 function godRays(c2, x, y, r, col, a, rot) {

@@ -225,3 +225,25 @@ table.board tr.me td { color: var(--gold); font-weight: 800; }
 .limits summary { cursor: pointer; color: var(--dim); font-weight: 700; }
 .limits select { margin-left: 8px; background: #1b1030; color: var(--text); border: 1px solid #3a2a5a; border-radius: 8px; padding: 4px 6px; font: inherit; }
 .limits .row2 .ghost { margin-top: 4px; }
+
+/* ---------- v10: Tresor & Auszahlung ---------- */
+#bank::before { content: "◎"; display: inline; width: auto; height: auto; background: none; font-size: 30px; color: var(--mag, #ff3ecf); color: #ff5aa8; margin-right: 6px; vertical-align: 2px; filter: drop-shadow(0 0 8px rgba(255, 62, 160, .7)); }
+#floor .tl { width: 1.2em; height: 1.2em; }
+.vault { margin: 8px auto 4px; padding: 12px; border-radius: 16px; background: linear-gradient(180deg, #2a1d10, #160d06); border: 1px solid rgba(255, 210, 62, .5); box-shadow: 0 0 24px rgba(255, 190, 60, .2); }
+.vault span { display: block; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #c9a65a; }
+.vault b { font-size: 30px; color: var(--gold); text-shadow: 0 0 14px rgba(255, 210, 62, .5); }
+.vault b .tl { width: 32px; height: 32px; vertical-align: -6px; }
+.vault small { display: block; color: var(--dim); margin-top: 4px; }
+.claim { margin-top: 8px; padding: 8px 14px; border: 0; border-radius: 10px; font: inherit; font-weight: 800; color: #2a1a00; background: linear-gradient(180deg, #ffe58a, #ffb52e); animation: breathe 1s infinite alternate; }
+.buyins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.bi { padding: 12px 4px; border-radius: 12px; border: 1px solid #3a2a5a; background: var(--panel); color: var(--text); font: inherit; font-weight: 800; }
+.bi.sel { border-color: var(--gold); background: linear-gradient(180deg, #3a2a12, #1d1408); box-shadow: 0 0 14px rgba(255, 210, 62, .4); color: var(--gold); }
+.ladder td:last-child { color: var(--gold); font-weight: 800; }
+.cashout { width: 100%; border: 0; border-radius: 18px; padding: 14px; margin-bottom: 4px; font: inherit; color: #2a1a00; font-weight: 900; font-size: 18px; letter-spacing: .06em;
+  background: linear-gradient(180deg, #ffe58a, #ffb52e); box-shadow: 0 5px 0 #8a5a00, 0 0 30px rgba(255, 190, 60, .55); display: flex; flex-direction: column; align-items: center; gap: 2px; animation: breathe 1.2s infinite alternate; }
+.cashout b { font-size: 26px; }
+.cashout small { font-size: 11px; font-weight: 700; opacity: .8; }
+.payout { font-size: 34px; font-weight: 900; color: var(--gold) !important; text-shadow: 0 0 20px rgba(255, 210, 62, .6); }
+.payout small { font-size: 16px; color: var(--dim); }
+.payout .tl { width: 34px; height: 34px; vertical-align: -6px; }
+.lost { color: var(--red) !important; font-weight: 800; }

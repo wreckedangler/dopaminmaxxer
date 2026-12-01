@@ -29,12 +29,20 @@ Spielwährung sind ◈ Vault-Taler ohne Geldwert, nichts ist auszahlbar. Echte F
 - Premium-Kauf: In `js/cosmetics.js` `PREMIUM_URL` auf einen Stripe Payment Link setzen; als Erfolgs-URL `.../dopaminmaxxer/?premium=ok` hinterlegen.
 - Achtung: Die Freischaltung per URL ist nicht fälschungssicher. Für echten Verkauf braucht es eine serverseitige Prüfung (Stripe-Webhook → Supabase).
 
+## Tresor & Taler
+
+- Jeder Spieler hat einen Tresor mit ◈ Vault-Talern (Start: 500). Freies Spiel: Einsatz wählen (50–5'000), am Tisch wird mit Chips (◎) gespielt.
+- Nach jeder geschafften Etage: auszahlen (Einsatz × Leiter `CASHOUT_LADDER` in `js/logic.js`: 1.3 / 2.6 / 4.6 / 7.5 / 11.5 / 16 / 21 / 27, danach ×1.16 pro Etage) oder weiter. Scheitern = Einsatz weg.
+- Ökonomie (`node sim/wallet.js`): Im Schnitt fliessen bei zufälliger Spielweise ~81 % zurück, unabhängig vom Ausstiegszeitpunkt.
+- Gratis-Taler: Ist der Tresor unter ◈ 100, gibt es alle 3 Stunden ◈ 200.
+- Wochenturnier läuft ohne Tresor mit festem Startkapital.
+
 ## Taler-Shop
 
-- Pakete in `js/cosmetics.js` (`PACKS`): CHF 5 / 9 / 19 für 3 / 6 / 14 Startboni (freies Spiel startet mit ◈ 300 statt 100). Nicht im Turnier.
+- Pakete in `js/cosmetics.js` (`PACKS`): CHF 5 / 9 / 19 für ◈ 1'000 / 2'200 / 5'000.
 - Pro Paket `url` auf einen Stripe Payment Link setzen, Erfolgs-URL `.../dopaminmaxxer/?zustupf=<id>` (z. B. `?zustupf=p9`).
 - Spielerschutz: Monatslimit Standard CHF 30, selbst wählbar bis max. CHF 100 (Erhöhung nach 7 Tagen wirksam, Senkung sofort), Ausgaben-Übersicht, Selbstsperre (1 Woche / 1 Monat / dauerhaft), 18+-Bestätigung beim ersten Kauf. Keine Kaufangebote ausserhalb des Shops.
-- Einschränkung: Limit und Gutschrift laufen im Browser (localStorage). Für echten Betrieb gehören Gutschrift und Limitprüfung serverseitig hinter einen Stripe-Webhook.
+- Einschränkung: Tresor, Limit und Gutschrift laufen im Browser (localStorage). Für echten Betrieb gehören sie serverseitig hinter einen Stripe-Webhook (Supabase).
 
 ## Steuerung
 

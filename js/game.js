@@ -10,8 +10,9 @@ const fx = fxc.getContext('2d');
 let rng = L.makeRng();
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const num = n => Math.round(n).toLocaleString('de-CH');
-const CUR = '◈'; // Vault-Taler, reine Spielwährung
+const CUR = '◈'; // Vault-Taler: Währung im Tresor
 const fmt = n => CUR + ' ' + num(n);
+const fmtC = n => '◎ ' + num(n); // Chips am Tisch (während eines Runs)
 const SB_URL = 'https://fdscunruneukpgdsqgmk.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkc2N1bnJ1bmV1a3BnZHNxZ21rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2Nzk2NzcsImV4cCI6MjExMTI1NTY3N30.mcTJapOPA0ZI_3QvnMqR_3EblO1hcmfxbQAbxE1VblA';
 function isoWeek(d = new Date()) {
@@ -87,6 +88,17 @@ function orbSprite(col) {
   g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.ellipse(34, 30, 11, 7, -0.6, 0, Math.PI * 2); g.fill();
   spriteCache.set(key, c); return c;
 }
+function chipSprite() {
+  if (spriteCache.has('chip')) return spriteCache.get('chip');
+  const c = makeCanvas(64, 64), g = c.getContext('2d');
+  g.fillStyle = '#e0217a'; g.beginPath(); g.arc(32, 32, 30, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = 7;
+  for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(32, 32, 26, i * Math.PI / 3 - 0.18, i * Math.PI / 3 + 0.18); g.stroke(); }
+  g.fillStyle = '#ff5aa8'; g.beginPath(); g.arc(32, 32, 18, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 2; g.setLineDash([3, 3]); g.beginPath(); g.arc(32, 32, 15, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#fff'; g.font = '900 16px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('◎', 32, 33);
+  spriteCache.set('chip', c); return c;
+}
 function coinSprite() {
   if (spriteCache.has('coin')) return spriteCache.get('coin');
   const c = makeCanvas(64, 64), g = c.getContext('2d');
@@ -107,8 +119,7 @@ function billSprite(v) {
   g.fillStyle = gr; g.fillRect(0, 0, 120, 60);
   g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 2; g.strokeRect(4, 4, 112, 52);
   g.fillStyle = '#fff'; g.font = '900 24px system-ui'; g.textBaseline = 'middle'; g.fillText(String(v), 12, 32);
-  if (talerReady) g.drawImage(talerImg, 70, 12, 36, 36);
-  g.font = '800 10px system-ui'; g.fillText('VAULT-TALER', 12, 13);
+  g.font = '800 10px system-ui'; g.fillText('VAULT CHIPS', 12, 13);
   if (talerReady) spriteCache.set(key, c);
   return c;
 }
@@ -119,7 +130,7 @@ function drawGlow(c2, col, x, y, r, a = 1) {
 }
 
 // ---------- Meta (persistiert) ----------
-const META_DEFAULT = { best: 0, runs: 0, wins: 0, grand: 2500, bestHit: 0, muted: false, name: '', skin: 'classic', table: 'neon', premium: false, boosts: 0, zustupfLog: [], limit: 30, limitPending: null, lockUntil: 0, adult: false };
+const META_DEFAULT = { best: 0, runs: 0, wins: 0, grand: 2500, bestHit: 0, muted: false, name: '', skin: 'classic', table: 'neon', premium: false, boosts: 0, zustupfLog: [], limit: 30, limitPending: null, lockUntil: 0, adult: false, wallet: 500, refillAt: 0, lastBuyIn: 100 };
 function loadMeta() {
   try { return { ...META_DEFAULT, ...JSON.parse(localStorage.getItem('orbvault') || '{}') }; } catch { return { ...META_DEFAULT }; }
 }
@@ -129,6 +140,10 @@ setMuted(meta.muted);
 const premiumJustBought = K.initPremium(meta, saveMeta);
 const zustupfJustBought = K.initZustupf(meta, saveMeta);
 K.currentLimit(meta);
+if (meta.boosts) { meta.wallet += meta.boosts * 300; meta.boosts = 0; saveMeta(); } // alte Startboni umrechnen
+const REFILL_AMOUNT = 200, REFILL_BELOW = 100, REFILL_HOURS = 3;
+const BUYINS = [50, 100, 250, 500, 1000, 2500, 5000];
+const refillReady = () => meta.wallet < REFILL_BELOW && Date.now() >= (meta.refillAt || 0);
 let runSnap = { ...meta };
 const theme = () => K.currentTable(meta);
 const skin = () => K.currentSkin(meta);
@@ -241,12 +256,12 @@ function sparkBurst(x, y, n, col, speed = 220, life = 0.5, grav = 500) {
   }
 }
 // Münzen auf dem FX-Layer (Bildschirmkoordinaten). home=true fliegt zum Chip-Zähler.
-function coinBurst(sx, sy, n, { home = true, speed = 320, up = 1, bills = 0 } = {}) {
+function coinBurst(sx, sy, n, { home = true, speed = 320, up = 1, bills = 0, taler = false } = {}) {
   for (let i = 0; i < n; i++) {
     const bill = Math.random() < bills ? [100, 200, 1000][Math.floor(Math.random() * (bills > 0.5 ? 3 : 2))] : 0;
     const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
     const v = speed * (0.5 + Math.random() * 0.8);
-    coins.push({ x: sx, y: sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v * up, spin: Math.random() * 6, sv: 8 + Math.random() * 10, t: 0, delay: home ? 0.35 + i * 0.025 : 0, home, life: home ? 3 : 2.6, size: bill ? 22 + Math.random() * 6 : 9 + Math.random() * 6, bill });
+    coins.push({ x: sx, y: sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v * up, spin: Math.random() * 6, sv: 8 + Math.random() * 10, t: 0, delay: home ? 0.35 + i * 0.025 : 0, home, life: home ? 3 : 2.6, size: bill ? 22 + Math.random() * 6 : (taler ? 14 : 9) + Math.random() * 6, bill, taler });
   }
 }
 function confetti(n) {
@@ -344,14 +359,14 @@ function onLand(b) {
     sfx.big(); vib([40, 30, 80]); doFlash(0.4, C.mag); shake = 9; punch = 0.6;
     sparkBurst(x, y, 30, C.mag, 320, 0.8);
     coinBurst(sc.x, sc.y, 16, { bills: 0.25 });
-    floatText(x, y - 22, `+${fmt(res.win)}`, C.mag, 28);
+    floatText(x, y - 22, `+${fmtC(res.win)}`, C.mag, 28);
   } else if (res.mult >= 1) {
     sfx.coin(4); vib(15); sparkBurst(x, y, 12, C.cyan, 200, 0.6);
     coinBurst(sc.x, sc.y, 5);
-    floatText(x, y - 16, `+${fmt(res.win)}`, C.cyan, 20);
+    floatText(x, y - 16, `+${fmtC(res.win)}`, C.cyan, 20);
   } else if (res.win > 0) {
     sfx.coin(1); vib(8);
-    floatText(x, y - 12, `+${fmt(res.win)}`, C.dim, 15);
+    floatText(x, y - 12, `+${fmtC(res.win)}`, C.dim, 15);
   } else sfx.thud();
   if (b.nearMiss && !res.mega) setTimeout(() => sfx.aww(), 120);
   if (res.heatFull) startOverdrive();
@@ -366,13 +381,13 @@ function startOverdrive() {
 
 // ---------- Win-Celebration ----------
 const TIERS = [null, { name: 'BIG WIN', min: 8, dur: 2.2, col: C.cyan }, { name: 'MEGA WIN', min: 20, dur: 3.2, col: C.mag }, { name: 'EPIC WIN', min: 60, dur: 4.4, col: C.gold }];
-function celebrate(amount, stake, { label = null, minTier = 0 } = {}) {
+function celebrate(amount, stake, { label = null, minTier = 0, taler = false } = {}) {
   const x = amount / Math.max(1, stake);
   let tier = x >= 60 ? 3 : x >= 20 ? 2 : x >= 8 ? 1 : 0;
   tier = Math.max(tier, minTier);
   if (!tier || amount <= 0) return Promise.resolve();
   return new Promise(resolve => {
-    celeb = { tier, label: label || TIERS[tier].name, amount, shown: 0, t: 0, dur: TIERS[tier].dur, hold: 1.2, out: 0.35, resolve, peaked: false, tick: 0 };
+    celeb = { tier, taler, label: label || TIERS[tier].name, amount, shown: 0, t: 0, dur: TIERS[tier].dur, hold: 1.2, out: 0.35, resolve, peaked: false, tick: 0 };
     sfx.whooshUp(); vib([30, 30, 30]);
   });
 }
@@ -439,7 +454,7 @@ async function runCombo(combo, stake) {
   if (combo === 'cherry') {
     const win = stake * S.cherryMult;
     S.bankroll += win;
-    showBanner(`${sym.icon} ${sym.icon} ${sym.icon}`, `+${fmt(win)}`, C.red, 1.4);
+    showBanner(`${sym.icon} ${sym.icon} ${sym.icon}`, `+${fmtC(win)}`, C.red, 1.4);
     sfx.coin(8);
     const sc = toScreen(G.cx, G.reelY);
     coinBurst(sc.x, sc.y, 18);
@@ -544,7 +559,7 @@ async function doDrop(mode) {
   S.dropsLeft--;
   meta.grand += Math.max(1, Math.round(stake * n * 0.03));
   sfx.whoosh(); vib(mode === 'allin' ? [30, 30, 30, 30, 30] : 10);
-  if (mode === 'allin') { shake = 7; punch = 0.6; doFlash(0.25, C.mag); showBanner('ALL-IN', `${n} × ${fmt(stake)}`, C.mag, 1); }
+  if (mode === 'allin') { shake = 7; punch = 0.6; doFlash(0.25, C.mag); showBanner('ALL-IN', `${n} × ${fmtC(stake)}`, C.mag, 1); }
   updateHud();
 
   const tasks = [];
@@ -572,13 +587,13 @@ async function handleFloorState() {
     sfx.clear(); sfx.stamp(); confetti(120); doFlash(0.5, C.green); vib([30, 30, 60]); sweep = { t: 0, life: 0.9 }; shake = 8;
     showBanner(`ETAGE ${S.floor + 1}`, 'GESCHAFFT', C.green, 1.7);
     await wait(1600);
-    await showShop();
+    meta.best = Math.max(meta.best, S.floor + 1);
+    if ((await showShop()) === 'cashout') { await cashOut(S.floor + 1); return; }
     L.nextFloor(S);
-    meta.best = Math.max(meta.best, S.floor);
     saveMeta();
-    if (L.isEndless(S)) { toast('Hausvorteil steigt: alle Slots −20 %', 2500); showBanner(`ETAGE ${S.floor + 1}`, `Ziel ${fmt(L.floorTarget(S))}`, C.mag, 1.6); }
-    else if (S.floor === L.FLOORS - 1) { showBanner('THE VAULT', `Ziel ${fmt(L.floorTarget(S))}`, C.gold, 2.2); sfx.heartbeat(); sfx.stamp(); }
-    else showBanner(`ETAGE ${S.floor + 1}`, `Ziel ${fmt(L.floorTarget(S))}`, C.cyan, 1.4);
+    if (L.isEndless(S)) { toast('Hausvorteil steigt: alle Slots −20 %', 2500); showBanner(`ETAGE ${S.floor + 1}`, `Ziel ${fmtC(L.floorTarget(S))}`, C.mag, 1.6); }
+    else if (S.floor === L.FLOORS - 1) { showBanner('THE VAULT', `Ziel ${fmtC(L.floorTarget(S))}`, C.gold, 2.2); sfx.heartbeat(); sfx.stamp(); }
+    else showBanner(`ETAGE ${S.floor + 1}`, `Ziel ${fmtC(L.floorTarget(S))}`, C.cyan, 1.4);
     return;
   }
   if (st === 'vault') {
@@ -589,16 +604,16 @@ async function handleFloorState() {
     await jackpotWheel(L.stakeFor(S, 'normal'));
     showBanner('ENDLOS-MODUS', 'Wie tief kommst du?', C.mag, 2);
     await wait(1800);
-    await showShop();
+    meta.best = Math.max(meta.best, S.floor + 1);
+    if ((await showShop()) === 'cashout') { await cashOut(S.floor + 1); return; }
     L.nextFloor(S);
-    meta.best = Math.max(meta.best, S.floor);
     saveMeta();
     toast('Hausvorteil steigt: alle Slots −20 % pro Etage', 3000);
-    showBanner(`ETAGE ${S.floor + 1}`, `Ziel ${fmt(L.floorTarget(S))}`, C.mag, 1.6);
+    showBanner(`ETAGE ${S.floor + 1}`, `Ziel ${fmtC(L.floorTarget(S))}`, C.mag, 1.6);
     return;
   }
   sfx.fail(); vib([200]); shake = 12; loseV = 1;
-  showBanner(st === 'broke' ? 'PLEITE' : 'ZIEL VERFEHLT', `${fmt(S.bankroll)} / ${fmt(L.floorTarget(S))}`, C.red, 1.6);
+  showBanner(st === 'broke' ? 'PLEITE' : 'ZIEL VERFEHLT', `${fmtC(S.bankroll)} / ${fmtC(L.floorTarget(S))}`, C.red, 1.6);
   await wait(1600);
   showEnd();
 }
@@ -610,23 +625,66 @@ function closeOverlay() { overlay.classList.add('hidden'); overlay.innerHTML = '
 
 function showStart() {
   const wk = isoWeek();
+  const ready = refillReady();
+  const waitTxt = !ready && meta.wallet < REFILL_BELOW ? (() => { const ms = meta.refillAt - Date.now(); const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000); return `Gratis-Taler in ${h} h ${m} min`; })() : '';
   openOverlay(`<div class="panel">
     <div class="logo-orb"></div>
     <h1>ORB VAULT</h1>
-    <p>Wirf Orbs, knack 8 Etagen bis zum Vault – und dann so tief wie möglich in den Endlos-Modus.</p>
-    <div class="stats"><div><b>${meta.best}</b><span>Rekord-Etage</span></div><div><b>${meta.bestHit ? fmtMult(meta.bestHit) : '–'}</b><span>Bester Treffer</span></div></div>
-    <button class="big" id="go-t">🏆 WOCHENTURNIER</button>
-    <button class="shopbtn" id="store"><i class="tl"></i> Taler-Shop${meta.boosts ? ` · ${meta.boosts} Startboni` : ''}</button>
-    <p class="fine">${wk.replace('-W', ' · KW ')} · alle spielen denselben Zufall · Rangliste online</p>
-    ${meta.boosts ? `<label class="boost"><input type="checkbox" id="useboost"> Startbonus nutzen: ${fmt(K.ZUSTUPF_START)} statt ${fmt(L.START_BANKROLL)} (noch ${meta.boosts})</label>` : ''}
-    <div class="row2"><button class="ghost" id="go-f">Freies Spiel</button><button class="ghost" id="board">Rangliste</button><button class="ghost" id="coll">Sammlung</button></div>
-    <p class="fine">◈ Vault-Taler sind eine reine Spielwährung. Nicht auszahlbar. · v9</p>
+    <div class="vault"><span>Dein Tresor</span><b>${fmt(meta.wallet)}</b>
+      ${ready ? `<button class="claim" id="claim">${fmt(REFILL_AMOUNT)} gratis abholen</button>` : waitTxt ? `<small>${waitTxt}</small>` : ''}</div>
+    <button class="big" id="go-f">▶ SPIELEN</button>
+    <div class="row2"><button class="ghost" id="go-t">🏆 Turnier</button><button class="ghost" id="board">Rangliste</button><button class="ghost" id="coll">Sammlung</button></div>
+    <button class="shopbtn" id="store"><i class="tl"></i> Taler-Shop</button>
+    <p class="fine">${wk.replace('-W', ' · KW ')} · Turnier: alle spielen denselben Zufall, ohne Tresor</p>
+    <p class="fine">◈ Vault-Taler sind eine reine Spielwährung. Nicht auszahlbar. · v10</p>
   </div>`);
+  $('#go-f').onclick = () => { audioInit(); sfx.click(); showBuyIn(); };
   $('#go-t').onclick = () => { audioInit(); sfx.clear(); closeOverlay(); newRun(true); };
-  $('#go-f').onclick = () => { audioInit(); sfx.clear(); const ub = $('#useboost'); const use = !!(ub && ub.checked); closeOverlay(); newRun(false, use); };
   $('#board').onclick = () => { audioInit(); sfx.click(); showBoard(); };
   $('#coll').onclick = () => { audioInit(); sfx.click(); showCollection(); };
   $('#store').onclick = () => { audioInit(); sfx.click(); showStore(); };
+  const cl = $('#claim');
+  if (cl) cl.onclick = () => {
+    meta.wallet += REFILL_AMOUNT; meta.refillAt = Date.now() + REFILL_HOURS * 3600000; saveMeta();
+    sfx.sparkle(); coinBurst(G.W / 2, G.H * 0.3, 20, { home: false, speed: 400, taler: true }); showStart();
+  };
+}
+
+function showBuyIn() {
+  const opts = BUYINS.filter(v => v <= meta.wallet);
+  if (!opts.length) {
+    openOverlay(`<div class="panel"><h2>Tresor fast leer</h2><p>Du hast ${fmt(meta.wallet)}. Der kleinste Einsatz ist ${fmt(BUYINS[0])}.</p>
+      <p>${refillReady() ? 'Hol dir Gratis-Taler im Menü.' : 'Gratis-Taler gibt es, sobald die Wartezeit um ist.'}</p>
+      <button class="shopbtn" id="store"><i class="tl"></i> Taler-Shop</button><button class="ghost" id="close">Zurück</button></div>`);
+    $('#store').onclick = () => showStore();
+    $('#close').onclick = () => showStart();
+    return;
+  }
+  const pre = opts.includes(meta.lastBuyIn) ? meta.lastBuyIn : opts[Math.min(1, opts.length - 1)];
+  openOverlay(`<div class="panel">
+    <h2>Einsatz wählen</h2>
+    <p>Tresor: <b>${fmt(meta.wallet)}</b></p>
+    <div class="buyins">${opts.map(v => `<button class="bi ${v === pre ? 'sel' : ''}" data-v="${v}">${fmt(v)}</button>`).join('')}</div>
+    <table class="odds ladder"><tr><th>Aussteigen nach</th><th>Faktor</th><th>Auszahlung</th></tr>
+      ${[1, 2, 3, 4, 5, 6, 7, 8].map(k => `<tr><td>Etage ${k}${k === 8 ? ' (Vault)' : ''}</td><td>×${L.cashoutMult(k)}</td><td class="lv" data-k="${k}"></td></tr>`).join('')}
+    </table>
+    <p class="fine">Nach jeder geschafften Etage: auszahlen oder weiter riskieren. Scheitern = Einsatz weg.</p>
+    <button class="big" id="go">LOS</button>
+    <button class="ghost" id="close">Zurück</button>
+  </div>`);
+  let sel = pre;
+  const upd = () => {
+    overlay.querySelectorAll('.bi').forEach(b => b.classList.toggle('sel', Number(b.dataset.v) === sel));
+    overlay.querySelectorAll('.lv').forEach(td => { td.innerHTML = rich(fmt(sel * L.cashoutMult(Number(td.dataset.k)))); });
+  };
+  upd();
+  overlay.querySelectorAll('.bi').forEach(b => b.onclick = () => { sel = Number(b.dataset.v); sfx.click(); upd(); });
+  $('#go').onclick = () => {
+    if (sel > meta.wallet) return;
+    meta.wallet -= sel; meta.lastBuyIn = sel; saveMeta();
+    sfx.clear(); closeOverlay(); newRun(false, sel);
+  };
+  $('#close').onclick = () => showStart();
 }
 
 function itemCard(item, kind) {
@@ -654,21 +712,21 @@ function showStore(note = '') {
     const dis = locked || over;
     return `<button class="pack ${p.tag ? 'tagged' : ''}" data-id="${p.id}" ${dis ? 'disabled' : ''}>
       ${p.tag ? `<i class="ptag">${p.tag}</i>` : ''}
-      <span class="stack">${'<i class="tl"></i>'.repeat(Math.min(5, Math.ceil(p.boosts / 3)))}</span>
+      <span class="stack">${'<i class="tl"></i>'.repeat(Math.min(5, Math.ceil(p.taler / 1000)))}</span>
       <b>${p.name}</b>
-      <span>${p.boosts} Startboni</span>
+      <span>${fmt(p.taler)}</span>
       <em>CHF ${p.chf}.–</em>
     </button>`;
   };
   openOverlay(`<div class="panel scroll store">
     <h2><i class="tl big"></i> Taler-Shop</h2>
-    <p>Jeder Startbonus: freies Spiel mit <b>${fmt(K.ZUSTUPF_START)}</b> statt ${fmt(L.START_BANKROLL)}. Du hast <b>${meta.boosts}</b>.</p>
+    <p>Dein Tresor: <b>${fmt(meta.wallet)}</b></p>
     ${note ? `<p class="note">${note}</p>` : ''}
     ${locked ? `<p class="note">Käufe gesperrt${locked === Infinity ? '' : ' bis ' + new Date(locked).toLocaleDateString('de-CH')}.</p>` : ''}
     ${!locked && spent + Math.min(...K.PACKS.map(p => p.chf)) > lim ? `<p class="note">Monatslimit von CHF ${lim} erreicht (diesen Monat CHF ${spent}).</p>` : ''}
     <div class="packs">${K.PACKS.map(packCard).join('')}</div>
     ${meta.premium ? '' : `<button class="big premium" id="buyprem">★ PREMIUM · ${K.PREMIUM_PRICE}</button>`}
-    <p class="fine">Taler sind Spielwährung ohne Geldwert. Startboni gelten nicht im Wochenturnier.</p>
+    <p class="fine">Taler sind Spielwährung ohne Geldwert und nicht auszahlbar. Das Wochenturnier läuft ohne Tresor.</p>
     <details class="limits"><summary>Ausgaben & Limits</summary>
       <p>Diesen Monat: <b>CHF ${spent}</b> von CHF ${lim} · Total: CHF ${K.spentTotal(meta)}</p>
       <label>Monatslimit <select id="lim">${K.LIMIT_OPTIONS.map(v => `<option value="${v}" ${v === (pend ? pend.value : lim) ? 'selected' : ''}>CHF ${v}</option>`).join('')}</select></label>
@@ -735,7 +793,7 @@ async function showBoard(highlight = null) {
     const rows = await loadBoard(wk);
     html = rows.length
       ? `<table class="odds board"><tr><th>#</th><th>Name</th><th>Etage</th><th>Cash</th></tr>${rows.slice(0, 50).map((r, i) =>
-        `<tr class="${r.name === highlight ? 'me' : ''}"><td>${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td><td>${esc(r.name)}</td><td>${r.floor}</td><td>${fmt(r.cash)}</td></tr>`).join('')}</table>`
+        `<tr class="${r.name === highlight ? 'me' : ''}"><td>${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td><td>${esc(r.name)}</td><td>${r.floor}</td><td>${fmtC(r.cash)}</td></tr>`).join('')}</table>`
       : '<p>Noch niemand diese Woche. Sei der Erste!</p>';
   } catch {
     html = '<p>Rangliste gerade nicht erreichbar.</p>';
@@ -749,9 +807,14 @@ async function showBoard(highlight = null) {
 function showShop() {
   return new Promise(resolve => {
     const offer = L.shopOffer(rng);
+    const cleared = S.floor + 1;
+    const canCash = !tournament && S.buyIn > 0;
+    const now = canCash ? S.buyIn * L.cashoutMult(cleared) : 0, next = canCash ? S.buyIn * L.cashoutMult(cleared + 1) : 0;
     openOverlay(`<div class="panel">
+      ${canCash ? `<button class="cashout" id="cashout">AUSZAHLEN <b>${fmt(now)}</b><small>×${L.cashoutMult(cleared)} deines Einsatzes in den Tresor</small></button>
+      <p class="fine">oder weiter: Etage ${cleared + 1} geschafft = ${fmt(next)}</p>` : ''}
       <h2>UPGRADE WÄHLEN</h2>
-      <p>Etage ${S.floor + 2}: Ziel ${fmt(L.targetFor(S.floor + 1))}${S.interest ? ` · Zinsen +${Math.round(S.interest * 100)} %` : ''}</p>
+      <p>Etage ${S.floor + 2}: Ziel ${fmtC(L.targetFor(S.floor + 1))}${S.interest ? ` · Zinsen +${Math.round(S.interest * 100)} %` : ''}</p>
       <div class="cards">${offer.map((u, i) => `<button class="card r${u.rarity}" data-i="${i}" style="animation-delay:${i * 90}ms"><b>${u.name}</b><span>${u.desc}</span>${u.rarity > 1 ? '<i>SELTEN</i>' : ''}</button>`).join('')}</div>
     </div>`);
     sfx.sparkle();
@@ -760,9 +823,22 @@ function showShop() {
       u.apply(S); S.upgrades.push(u.id);
       sfx.combo(); vib(20);
       btn.classList.add('picked');
-      setTimeout(() => { closeOverlay(); resolve(); }, 280);
+      setTimeout(() => { closeOverlay(); resolve('continue'); }, 280);
     });
+    const co = $('#cashout');
+    if (co) co.onclick = () => { closeOverlay(); resolve('cashout'); };
   });
+}
+
+async function cashOut(cleared) {
+  const pay = Math.round(S.buyIn * L.cashoutMult(cleared));
+  meta.wallet += pay; saveMeta();
+  S.cashedOut = pay;
+  playing = false; updateButtons();
+  sfx.mega(); confetti(150); doFlash(0.6, C.gold);
+  coinBurst(G.W / 2, G.H * 0.5, 40, { home: false, speed: 600, taler: true });
+  await celebrate(pay, S.buyIn / 8, { label: 'AUSGEZAHLT', minTier: 1, taler: true });
+  showEnd();
 }
 
 function showEnd() {
@@ -770,26 +846,38 @@ function showEnd() {
   meta.runs++; saveMeta();
   const fresh = K.newlyUnlocked(runSnap, meta);
   runSnap = { ...meta };
-  const cleared = S.floor;
+  const free = !tournament && S.buyIn > 0;
+  const cashed = S.cashedOut > 0;
+  const cleared = cashed ? S.floor + 1 : S.floor;
   const vault = cleared >= L.FLOORS;
   const missing = Math.max(0, L.floorTarget(S) - S.bankroll);
   const pct = Math.round((S.bankroll / L.floorTarget(S)) * 100);
+  const head = cashed ? `AUSGEZAHLT · ETAGE ${cleared}` : vault ? `VAULT GEKNACKT · ETAGE ${cleared}` : `RUN VORBEI · ETAGE ${cleared + 1}`;
+  const canAgain = !free || meta.wallet >= S.buyIn;
   openOverlay(`<div class="panel">
-    <h2 class="${vault ? 'win' : 'lose'}">${vault ? `VAULT GEKNACKT · ETAGE ${cleared}` : `RUN VORBEI · ETAGE ${cleared + 1}`}</h2>
-    <p>Dir fehlten ${fmt(missing)} – du warst bei ${pct} % des Ziels.</p>
-    <div class="miss"><div style="width:${Math.min(100, pct)}%"></div></div>
+    <h2 class="${cashed || vault ? 'win' : 'lose'}">${head}</h2>
+    ${cashed ? `<p class="payout">+${fmt(S.cashedOut)} <small>(×${L.cashoutMult(cleared)})</small></p>`
+      : `<p>Dir fehlten ${fmtC(missing)} – du warst bei ${pct} % des Ziels.</p><div class="miss"><div style="width:${Math.min(100, pct)}%"></div></div>
+         ${free ? `<p class="lost">Einsatz ${fmt(S.buyIn)} verloren</p>` : ''}`}
+    ${free ? `<p>Tresor: <b>${fmt(meta.wallet)}</b></p>` : ''}
     <div class="stats">
       <div><b>${cleared}</b><span>Etagen geschafft</span></div>
-      <div><b>${fmt(S.stats.peak)}</b><span>Höchster Kontostand</span></div>
+      <div><b>${fmtC(S.stats.peak)}</b><span>Höchster Kontostand</span></div>
       <div><b>${S.stats.bestHit ? fmtMult(S.stats.bestHit) : '–'}</b><span>Bester Treffer</span></div>
       <div><b>${meta.best}</b><span>Rekord-Etage</span></div>
     </div>
     ${fresh.length ? `<div class="unlock">🎁 Neu freigeschaltet: <b>${fresh.map(f => f.name).join(', ')}</b><br><small>In der Sammlung auswählen</small></div>` : ''}
     <div id="submit"></div>
-    <button class="big" id="again">NOCHMAL</button>
+    <button class="big" id="again">${free ? (canAgain ? `NOCHMAL · ${fmt(S.buyIn)}` : 'EINSATZ WÄHLEN') : 'NOCHMAL'}</button>
     <button class="ghost" id="menu">Menü</button>
   </div>`);
-  $('#again').onclick = () => { sfx.click(); closeOverlay(); newRun(tournament); };
+  $('#again').onclick = () => {
+    sfx.click();
+    if (!free) { closeOverlay(); newRun(true); return; }
+    if (!canAgain) { showBuyIn(); return; }
+    meta.wallet -= S.buyIn; saveMeta();
+    const b = S.buyIn; closeOverlay(); newRun(false, b);
+  };
   $('#menu').onclick = () => { sfx.click(); showStart(); };
   if (fresh.length) { setTimeout(() => { sfx.sparkle(); confetti(100); }, 300); }
   if (tournament) setupSubmit(cleared, S.stats.peak, S.stats.drops);
@@ -838,6 +926,7 @@ function showInfo() {
     </table>
     <p>Jackpot-Rad: ${L.JACKPOTS.map(j => `${j.label} ${Math.round(j.p * 100)} %`).join(' · ')}. Die Felder auf dem Rad sind genau so gross wie ihre Chance.</p>
     <p>Pity: Nach 15 Würfen ohne 4x oder mehr steigt die Chance auf die Rand-Slots, bis du einen triffst.</p>
+    <p>Tresor: Du setzt Taler ein und spielst am Tisch mit Chips (◎). Nach jeder geschafften Etage kannst du auszahlen: Einsatz × ${L.CASHOUT_LADDER.join(' / ')} für Etage 1–8, danach ×${L.CASHOUT_ENDLESS_STEP} pro Etage. Scheiterst du, ist der Einsatz weg. Im Schnitt fliessen je nach Spielweise rund 80–95 % zurück.</p>
     <p>Endlos-Modus: Nach dem Vault wächst das Ziel pro Etage ×${L.ENDLESS_GROWTH}, und alle Slots werden um ${Math.round((1 - L.HOUSE_EDGE_STEP) * 100)} % schwächer.</p>
     <p>Wochenturnier: Alle spielen in derselben Kalenderwoche denselben Zufall. Gleiche Entscheidungen führen zum gleichen Ergebnis.</p>
     <p>◈ Vault-Taler sind eine reine Spielwährung ohne Geldwert und nicht auszahlbar.</p>
@@ -846,16 +935,17 @@ function showInfo() {
   $('#close').onclick = () => closeOverlay();
 }
 
-function newRun(isTournament = false, useBoost = false) {
+function newRun(isTournament = false, buyIn = 0) {
   tournament = isTournament;
   rng = tournament ? L.makeRng(weekSeed(isoWeek())) : L.makeRng();
   S = L.newRunState();
-  if (!tournament && useBoost && meta.boosts > 0) { meta.boosts--; saveMeta(); S.bankroll = K.ZUSTUPF_START; S.stats.peak = S.bankroll; }
+  S.buyIn = tournament ? 0 : buyIn;
+  S.cashedOut = 0;
   shownBank = S.bankroll;
   reelsV = [{}, {}, {}];
   sticky = null; loseV = 0;
   playing = true; busy = false;
-  showBanner(tournament ? 'WOCHENTURNIER' : 'ETAGE 1', `Ziel ${fmt(L.floorTarget(S))} in ${S.dropsLeft} Würfen`, tournament ? C.gold : C.cyan, 1.8);
+  showBanner(tournament ? 'WOCHENTURNIER' : 'ETAGE 1', `Ziel ${fmtC(L.floorTarget(S))} in ${S.dropsLeft} Würfen`, tournament ? C.gold : C.cyan, 1.8);
   sweep = { t: 0, life: 0.8 };
   updateHud(); updateButtons();
 }
@@ -865,14 +955,14 @@ function updateButtons() {
   const dis = !playing || busy;
   document.querySelectorAll('.stake').forEach(b => { b.disabled = dis; });
   const s = L.stakeFor(S, 'safe'), n = L.stakeFor(S, 'normal');
-  $('#st-safe').innerHTML = rich(fmt(s));
-  $('#st-normal').innerHTML = rich(fmt(n));
-  $('#st-allin').innerHTML = rich(`5×${fmt(n)}`);
+  $('#st-safe').innerHTML = rich(fmtC(s));
+  $('#st-normal').innerHTML = rich(fmtC(n));
+  $('#st-allin').innerHTML = rich(`5×${fmtC(n)}`);
 }
 function updateHud() {
-  $('#floor').textContent = (tournament ? '🏆 ' : '') + (L.isEndless(S) ? `ENDLOS · ETAGE ${S.floor + 1}` : S.floor === L.FLOORS - 1 ? 'THE VAULT' : `ETAGE ${S.floor + 1}/${L.FLOORS}`);
-  $('#grand').innerHTML = rich(`GRAND ${fmt(meta.grand)}`);
-  $('#target').innerHTML = rich(`Ziel ${fmt(L.floorTarget(S))}`);
+  $('#floor').innerHTML = rich((S.buyIn ? `${fmt(S.buyIn)} · ` : '') + (tournament ? '🏆 ' : '') + (L.isEndless(S) ? `ENDLOS · ETAGE ${S.floor + 1}` : S.floor === L.FLOORS - 1 ? 'THE VAULT' : `ETAGE ${S.floor + 1}/${L.FLOORS}`));
+  $('#grand').innerHTML = rich(`GRAND ${fmtC(meta.grand)}`);
+  $('#target').innerHTML = rich(`Ziel ${fmtC(L.floorTarget(S))}`);
   const d = $('#drops');
   d.textContent = `${S.dropsLeft} Würfe`;
   d.classList.toggle('low', S.dropsLeft <= 2 && playing);
@@ -1281,7 +1371,7 @@ function drawFx() {
   fx.globalAlpha = 1;
 
   // Münzen
-  const cs = coinSprite();
+  const cs = chipSprite(), ts = coinSprite();
   for (const c of coins) {
     if (c.t < 0) continue;
     fx.save(); fx.translate(c.x, c.y);
@@ -1290,7 +1380,7 @@ function drawFx() {
       fx.drawImage(billSprite(c.bill), -c.size, -c.size / 2, c.size * 2, c.size);
     } else {
       fx.scale(Math.max(0.15, Math.abs(Math.cos(c.spin))), 1);
-      fx.drawImage(cs, -c.size, -c.size, c.size * 2, c.size * 2);
+      fx.drawImage(c.taler ? ts : cs, -c.size, -c.size, c.size * 2, c.size * 2);
     }
     fx.restore();
   }
@@ -1350,7 +1440,7 @@ function drawCeleb() {
   const p = Math.min(1, c.t / c.dur);
   const numSize = Math.min(78, 40 + p * 30 + c.tier * 4) * (c.peaked ? wob : 1);
   fx.save(); fx.translate(W / 2, cy + 30);
-  fancyText(fx, fmt(c.shown), 0, 0, numSize, C.gold);
+  fancyText(fx, (c.taler ? fmt : fmtC)(c.shown), 0, 0, numSize, C.gold);
   fx.restore();
   fx.globalAlpha = a * 0.7;
   fx.font = '700 13px system-ui'; fx.fillStyle = '#cbbfe8'; fx.textAlign = 'center';
@@ -1417,7 +1507,7 @@ function drawWheel() {
   fx.beginPath(); fx.moveTo(-15, -6); fx.lineTo(15, -6); fx.lineTo(0, 26); fx.closePath();
   fx.fillStyle = '#fff'; fx.fill(); fx.strokeStyle = '#b8860b'; fx.lineWidth = 3; fx.stroke();
   fx.restore();
-  fancyText(fx, `GRAND-POOL ${fmt(meta.grand)}`, cx, cy + R + 40, 18, C.gold, { extrude: false });
+  fancyText(fx, `GRAND-POOL ${fmtC(meta.grand)}`, cx, cy + R + 40, 18, C.gold, { extrude: false });
 }
 
 // ---------- Loop ----------
@@ -1500,7 +1590,7 @@ function frame(now) {
 
 updateHud();
 showStart();
-if (zustupfJustBought) setTimeout(() => { toast(`Danke! ${zustupfJustBought.boosts} Startboni gutgeschrieben.`, 3500); confetti(150); sfx.sparkle(); }, 500);
+if (zustupfJustBought) setTimeout(() => { toast(`Danke! ${fmt(zustupfJustBought.taler)} in deinem Tresor.`, 3500); confetti(150); sfx.sparkle(); }, 500);
 if (premiumJustBought) setTimeout(() => { toast('★ Premium freigeschaltet – viel Spass!', 3500); confetti(200); }, 400);
 requestAnimationFrame(frame);
 

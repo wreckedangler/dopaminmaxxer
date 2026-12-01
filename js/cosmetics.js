@@ -68,15 +68,14 @@ export function newlyUnlocked(before, after) {
   return [...ORB_SKINS, ...TABLES].filter(i => !i.premium && i.unlock && !i.unlock(before) && i.unlock(after));
 }
 
-// ---- Taler-Shop: Pakete mit Startboni, Monatslimit, Selbstsperre ----
+// ---- Taler-Shop: Taler-Pakete für den Tresor, Monatslimit, Selbstsperre ----
 // Pro Paket einen Stripe Payment Link eintragen. Erfolgs-URL im Stripe-Dashboard:
 //   https://wreckedangler.github.io/dopaminmaxxer/?zustupf=<id>   (z. B. ?zustupf=p9)
 export const PACKS = [
-  { id: 'p5', chf: 5, boosts: 3, name: 'Zustupf', url: '' },
-  { id: 'p9', chf: 9, boosts: 6, name: 'Tresor-Bündel', url: '', tag: 'BELIEBT' },
-  { id: 'p19', chf: 19, boosts: 14, name: 'Vault-Kiste', url: '', tag: 'BESTER WERT' },
+  { id: 'p5', chf: 5, taler: 1000, name: 'Zustupf', url: '' },
+  { id: 'p9', chf: 9, taler: 2200, name: 'Tresor-Bündel', url: '', tag: 'BELIEBT' },
+  { id: 'p19', chf: 19, taler: 5000, name: 'Vault-Kiste', url: '', tag: 'BESTER WERT' },
 ];
-export const ZUSTUPF_START = 300; // Startgeld mit Bonus (statt 100)
 export const LIMIT_DEFAULT = 30;
 export const LIMIT_MAX = 100;
 export const LIMIT_OPTIONS = [10, 20, 30, 50, 75, 100];
@@ -115,7 +114,7 @@ export function initZustupf(meta, saveMeta) {
   if (!pack) return null;
   meta.zustupfLog = log(meta);
   meta.zustupfLog.push({ t: new Date().toISOString(), chf: pack.chf, id: pack.id });
-  meta.boosts = (meta.boosts || 0) + pack.boosts;
+  meta.wallet = (meta.wallet ?? 500) + pack.taler;
   saveMeta();
   history.replaceState(null, '', location.pathname);
   return pack;

@@ -239,3 +239,13 @@ export function nextFloor(s) {
   s.floor++;
   s.dropsLeft = s.dropsPerFloor;
 }
+
+// ---- Tresor / Auszahlungsleiter ----
+// Auszahlung beim Aussteigen = Einsatz × Faktor je geschaffter Etage (unabhängig vom Chip-Stand).
+export const CASHOUT_LADDER = [1.3, 2.6, 4.6, 7.5, 11.5, 16, 21, 27];
+export const CASHOUT_ENDLESS_STEP = 1.16;
+export function cashoutMult(floorsCleared) {
+  if (floorsCleared <= 0) return 0;
+  if (floorsCleared <= CASHOUT_LADDER.length) return CASHOUT_LADDER[floorsCleared - 1];
+  return Math.round(CASHOUT_LADDER[CASHOUT_LADDER.length - 1] * CASHOUT_ENDLESS_STEP ** (floorsCleared - CASHOUT_LADDER.length) * 10) / 10;
+}

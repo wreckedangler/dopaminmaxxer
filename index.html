@@ -3,42 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-  <meta name="theme-color" content="#0b0614">
+  <meta name="theme-color" content="#07070a">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Orb Vault">
+  <meta name="apple-mobile-web-app-title" content="ECHO">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="style.css">
-  <title>ORB VAULT</title>
+  <title>ECHO</title>
 </head>
 <body>
   <div id="app">
     <header id="hud">
-      <div class="row top">
-        <span id="floor">ETAGE 1/8</span>
-        <span id="grand">GRAND 2'500</span>
-        <span class="icons"><button id="mute" aria-label="Ton">🔊</button><button id="info" aria-label="Wahrscheinlichkeiten">i</button></span>
+      <div class="hrow">
+        <div class="hstat"><span>Tresor</span><b id="banked">0</b></div>
+        <div class="hstat center"><span>Loop</span><b id="loop">1</b></div>
+        <div class="hstat right"><span>Tasche</span><b id="pocket">0</b></div>
       </div>
-      <div class="row mid">
-        <div id="bank">100</div>
-        <div id="goal"><span id="target">Ziel 105</span><span id="drops">12 Würfe</span></div>
-      </div>
-      <div id="prog"><div id="progfill"></div></div>
-      <div id="heat"><div id="heatfill"></div><span id="heatlabel">HEAT</span></div>
+      <div id="timer"><div id="timerfill"></div></div>
     </header>
-    <canvas id="board"></canvas>
-    <footer id="controls">
-      <button class="stake" data-mode="safe"><b>SICHER</b><small id="st-safe">5</small></button>
-      <button class="stake main" data-mode="normal"><b>DROP</b><small id="st-normal">10</small></button>
-      <button class="stake allin" data-mode="allin"><b>ALL-IN</b><small id="st-allin">5×10</small></button>
-    </footer>
+    <canvas id="game"></canvas>
+    <footer id="hint">Ziehen zum Bewegen · Gold in den Tresor bringen · nie die eigenen Echos berühren</footer>
   </div>
-  <canvas id="fx"></canvas>
   <div id="overlay" class="hidden"></div>
   <div id="toast" class="hidden"></div>
-  <script type="module" src="js/game.js"></script>
+  <script type="module" src="js/echo.js"></script>
 </body>
 </html>

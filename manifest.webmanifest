@@ -1,13 +1,13 @@
 {
-  "name": "ORB VAULT",
-  "short_name": "Orb Vault",
-  "description": "Plinko-Slot-Roguelite: Orbs werfen, Jackpots jagen, den Vault knacken.",
+  "name": "ECHO",
+  "short_name": "ECHO",
+  "description": "Sammle Gold, bring es in den Tresor – und berühre nie deine Vergangenheit.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b0614",
-  "theme_color": "#0b0614",
+  "background_color": "#07070a",
+  "theme_color": "#07070a",
   "lang": "de",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

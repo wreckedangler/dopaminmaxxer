@@ -1,5 +1,5 @@
 // Offline-Cache. Bei jedem Release VERSION erhöhen.
-const VERSION = 'echo-v1';
+const VERSION = 'echo-v2';
 const FILES = ['./', 'index.html', 'style.css', 'js/echo.js', 'js/audio.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/maskable-512.png', 'icons/taler.svg'];
 

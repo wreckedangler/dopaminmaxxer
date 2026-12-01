@@ -16,12 +16,26 @@ const GRACE = 45;             // Schritte Schonzeit nach jedem Rücksprung
 const A = 1.55;               // Arena: Breite 1, Höhe A (Hochformat)
 const PR = 0.024;             // Radius Spieler
 const GR = 0.021;             // Radius Echo
-const HIT = PR + GR * 0.72;   // Kollisionsabstand (etwas gnädig)
+const HIT = (PR + GR) * 0.68; // Kollisionsabstand (gnädig)
 const NEAR = PR + GR + 0.032; // Beinahe-Treffer
 const VMAX = 0.9;             // Arena-Breiten pro Sekunde
 const VAULT = { x: 0.5, y: A / 2, r: 0.085 };
 const COIN_R = 0.026;
 const COINS_ON_FIELD = 3;
+const ECHO_LIFE = 5;          // höchstens so viele Echos gleichzeitig
+const PREVIEW = 70;           // Schritte Vorschau-Spur (~1.2 s)
+const quotaFor = L => Math.round(L * (5 + L * 0.6));
+
+const PERKS = [
+  { id: 'shield', name: 'Schild', desc: 'Überlebe eine Echo-Berührung', apply: s => { s.perk.shield++; } },
+  { id: 'magnet', name: 'Magnet', desc: 'Münzen fliegen dir aus der Nähe zu', apply: s => { s.perk.magnet += 0.07; } },
+  { id: 'vault', name: 'Grosser Tresor', desc: 'Tresor +30 % grösser', apply: s => { s.perk.vault *= 1.3; } },
+  { id: 'speed', name: 'Schnelle Füsse', desc: '+15 % Tempo', apply: s => { s.perk.speed *= 1.15; } },
+  { id: 'erase', name: 'Echo löschen', desc: 'Dein ältestes Echo verschwindet sofort', apply: s => { s.ghosts.shift(); } },
+  { id: 'rush', name: 'Goldrausch', desc: '+1 Münze gleichzeitig auf dem Feld', apply: s => { s.perk.coins++; spawnCoin(); } },
+  { id: 'greed', name: 'Gier', desc: 'Volle Taschen: +10 % mehr Bonus pro Münze', apply: s => { s.perk.greed += 0.1; } },
+  { id: 'calm', name: 'Atempause', desc: 'Nächste Quote −30 %', apply: s => { s.perk.calm = true; } },
+];
 
 // ---------- Farben ----------
 const GOLD = [233, 196, 106], ROSE = [232, 160, 126], PEARL = [250, 244, 230], RED = [217, 90, 90];
@@ -130,9 +144,11 @@ function newRun(m) {
     px: 0.5, py: A * 0.78, tx: 0.5, ty: A * 0.78,
     rec: new Float32Array(LOOP_STEPS * 2), ghosts: [],
     coins: [], pocket: 0, pocketCoins: 0, banked: 0, nearCd: 0, streak: 0, bestBank: 0, nears: 0,
+    loopBank: 0, quota: quotaFor(1), invul: 0, reason: '', perks: [],
+    perk: { shield: 0, magnet: 0, vault: 1, speed: 1, coins: 0, greed: 0, calm: false },
   };
   for (let i = 0; i < COINS_ON_FIELD; i++) spawnCoin();
-  banner('LOOP 1', 'Sammle Gold · bring es in den Tresor');
+  banner('LOOP 1', `Bring ${quotaFor(1)} Gold in den Tresor`);
   playing = true;
   updateHud();
 }
@@ -140,7 +156,7 @@ function newRun(m) {
 function spawnCoin() {
   for (let tries = 0; tries < 40; tries++) {
     const x = 0.08 + st.rng() * 0.84, y = 0.08 + st.rng() * (A - 0.16);
-    if (Math.hypot(x - VAULT.x, y - VAULT.y) < VAULT.r + 0.08) continue;
+    if (Math.hypot(x - VAULT.x, y - VAULT.y) < VAULT.r * (st.perk ? st.perk.vault : 1) + 0.08) continue;
     if (Math.hypot(x - st.px, y - st.py) < 0.18) continue;
     if (st.coins.some(c => Math.hypot(c.x - x, c.y - y) < 0.12)) continue;
     st.coins.push({ x, y, born: 0, value: st.loop });
@@ -172,18 +188,26 @@ function stepSim() {
   const ky = (keys.has('ArrowDown') || keys.has('s') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('w') ? 1 : 0);
   if (kx || ky) { s.tx = clamp(s.px + kx * 0.2, PR, 1 - PR); s.ty = clamp(s.py + ky * 0.2, PR, A - PR); }
   // Bewegung Richtung Ziel, begrenzt auf VMAX
-  const dx = s.tx - s.px, dy = s.ty - s.py, d = Math.hypot(dx, dy), maxd = VMAX * DT;
+  const dx = s.tx - s.px, dy = s.ty - s.py, d = Math.hypot(dx, dy), maxd = VMAX * s.perk.speed * DT;
   if (d > maxd) { s.px += dx / d * maxd; s.py += dy / d * maxd; } else { s.px = s.tx; s.py = s.ty; }
   s.rec[s.step * 2] = s.px; s.rec[s.step * 2 + 1] = s.py;
 
   // Echos prüfen
   let nearest = 9;
-  if (s.step >= GRACE) {
+  s.invul = Math.max(0, s.invul - DT);
+  s.safe = Math.hypot(VAULT.x - s.px, VAULT.y - s.py) < VAULT.r * s.perk.vault;
+  if (s.step >= GRACE && !s.safe) {
     for (const g of s.ghosts) {
       const gx = g[s.step * 2], gy = g[s.step * 2 + 1];
       const dist = Math.hypot(gx - s.px, gy - s.py);
       if (dist < nearest) nearest = dist;
-      if (dist < HIT) { die(gx, gy); return; }
+      if (dist < HIT && s.invul <= 0) {
+        if (s.perk.shield > 0) {
+          s.perk.shield--; s.invul = 1.2;
+          sfx.stamp(); vib([40, 40, 40]); fx.flash = 0.4; fx.flashCol = PEARL;
+          ring(s.px, s.py, PEARL, 0.18, 0.6, 4); float(s.px, s.py - 0.06, 'SCHILD!', PEARL, 22);
+        } else { s.reason = 'echo'; die(); return; }
+      }
     }
   }
   s.nearest = nearest;
@@ -201,6 +225,10 @@ function stepSim() {
   for (let i = s.coins.length - 1; i >= 0; i--) {
     const c = s.coins[i];
     c.born += DT;
+    if (s.perk.magnet > 0) {
+      const md = Math.hypot(s.px - c.x, s.py - c.y);
+      if (md < s.perk.magnet && md > 0.001) { c.x += (s.px - c.x) / md * 0.9 * DT; c.y += (s.py - c.y) / md * 0.9 * DT; }
+    }
     if (Math.hypot(c.x - s.px, c.y - s.py) < PR + COIN_R) {
       s.coins.splice(i, 1);
       s.pocket += c.value; s.pocketCoins++;
@@ -212,7 +240,7 @@ function stepSim() {
   }
 
   // Tresor: Tasche abliefern
-  if (s.pocket > 0 && Math.hypot(VAULT.x - s.px, VAULT.y - s.py) < VAULT.r) bank();
+  if (s.pocket > 0 && Math.hypot(VAULT.x - s.px, VAULT.y - s.py) < VAULT.r * s.perk.vault) bank();
 
   s.step++;
   if (s.step >= LOOP_STEPS) nextLoop();
@@ -220,9 +248,10 @@ function stepSim() {
 
 function bank() {
   const s = st;
-  const mult = 1 + 0.15 * Math.max(0, s.pocketCoins - 1);
+  const mult = 1 + (0.15 + s.perk.greed) * Math.max(0, s.pocketCoins - 1);
   const gain = Math.round(s.pocket * mult);
-  s.banked += gain; s.bestBank = Math.max(s.bestBank, gain);
+  s.banked += gain; s.loopBank += gain; s.bestBank = Math.max(s.bestBank, gain);
+  if (s.loopBank >= s.quota && s.loopBank - gain < s.quota) { sfx.clear(); float(VAULT.x, VAULT.y + 0.14, 'QUOTE ERFÜLLT', [190, 220, 160], 20); }
   const big = gain >= 10 * s.loop;
   ring(VAULT.x, VAULT.y, GOLD, 0.35, 0.7, 4);
   burst(VAULT.x, VAULT.y, big ? 70 : 30, GOLD, big ? 0.7 : 0.45);
@@ -234,23 +263,48 @@ function bank() {
 
 function nextLoop() {
   const s = st;
+  if (s.loopBank < s.quota) { s.reason = 'quota'; die(); return; }
   s.ghosts.push(s.rec);
+  while (s.ghosts.length > ECHO_LIFE) s.ghosts.shift();
   s.rec = new Float32Array(LOOP_STEPS * 2);
   s.step = 0; s.loop++;
   for (const c of s.coins) c.value = s.loop; // Münzen werden mehr wert
+  s.loopBank = 0;
+  s.quota = Math.round(quotaFor(s.loop) * (s.perk.calm ? 0.7 : 1)); s.perk.calm = false;
   fx.flash = 0.55; fx.flashCol = PEARL;
   sfx.whooshUp(); vib([15, 30, 15]);
-  banner(`LOOP ${s.loop}`, `${s.ghosts.length} Echo${s.ghosts.length > 1 ? 's' : ''} · Münzen jetzt ${s.loop} wert`);
-  updateHud();
+  playing = false; drag = null;
+  showPerks();
 }
 
-async function die(gx, gy) {
+function showPerks() {
+  const pool = PERKS.filter(p => !(p.id === 'erase' && st.ghosts.length < 2));
+  const pick = [];
+  while (pick.length < 3 && pool.length) pick.push(pool.splice(Math.floor(st.rng() * pool.length), 1)[0]);
+  open(`<div class="panel">
+    <div class="tag">Loop ${st.loop - 1} geschafft</div>
+    <h2>Wähle eine Fähigkeit</h2>
+    <div class="perks">${pick.map((p, i) => `<button class="perk" data-i="${i}"><b>${p.name}</b><span>${p.desc}</span></button>`).join('')}</div>
+    <p>Nächster Loop: <b>${st.quota}</b> Gold in den Tresor · ${st.ghosts.length} Echo${st.ghosts.length > 1 ? 's' : ''}</p>
+  </div>`);
+  sfx.sparkle();
+  overlay.querySelectorAll('.perk').forEach(btn => btn.onclick = () => {
+    const p = pick[Number(btn.dataset.i)];
+    p.apply(st); st.perks.push(p.name);
+    sfx.combo(); vib(20); close();
+    banner(`LOOP ${st.loop}`, `Bring ${st.quota} Gold in den Tresor`);
+    updateHud(); last = performance.now(); acc = 0; playing = true;
+  });
+}
+
+async function die() {
   const s = st;
   s.alive = false; playing = false;
   sfx.boom(); sfx.fail(); vib([200, 60, 120]);
   fx.shake = 16; fx.flash = 0.7; fx.flashCol = RED;
   ring(s.px, s.py, RED, 0.3, 0.8, 5);
   burst(s.px, s.py, 50, ROSE, 0.6);
+  if (s.reason === 'quota') float(VAULT.x, VAULT.y - 0.14, `QUOTE VERFEHLT ${s.loopBank}/${s.quota}`, RED, 22);
   if (s.pocket > 0) { burst(s.px, s.py, 25, GOLD, 0.5); float(s.px, s.py - 0.05, `−${s.pocket} verloren`, RED, 20); }
   s.lost = s.pocket; s.pocket = 0;
   updateHud();
@@ -275,8 +329,9 @@ function updateHud(bump) {
   if (!st) return;
   $('#banked').textContent = num(st.banked);
   $('#loop').textContent = st.loop;
-  $('#pocket').textContent = num(st.pocket);
-  $('#pocket').classList.toggle('full', st.pocket >= 8 * st.loop);
+  $('#pocket').textContent = st.loopBank >= st.quota ? `✓ ${num(st.loopBank)}` : `${num(st.loopBank)}/${num(st.quota)}`;
+  $('#pocket').classList.toggle('done', st.loopBank >= st.quota);
+  $('#pocket').classList.toggle('full', st.loopBank < st.quota && st.step > LOOP_STEPS * 0.7);
   if (bump) $('#banked').animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
 }
 
@@ -293,7 +348,7 @@ function draw() {
   const s = st, S = V.s;
 
   // Tresor
-  const vx = X(VAULT.x), vy = Y(VAULT.y), vr = VAULT.r * S;
+  const vx = X(VAULT.x), vy = Y(VAULT.y), vr = VAULT.r * S * s.perk.vault;
   const loaded = s.pocket > 0;
   ctx.globalCompositeOperation = 'lighter';
   drawGlow(GOLD, vx, vy, vr * (loaded ? 3.2 : 2.2), loaded ? 0.35 + 0.15 * Math.sin(time * 6) : 0.15);
@@ -307,7 +362,7 @@ function draw() {
   for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * vr * 0.6, Math.sin(a) * vr * 0.6); ctx.stroke(); }
   ctx.restore();
   ctx.fillStyle = rgba(GOLD, loaded ? 0.95 : 0.5); ctx.font = `400 ${Math.round(S * 0.032)}px ${SERIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('TRESOR', vx, vy + vr + S * 0.03);
+  ctx.fillText(s.safe ? 'SICHER' : 'TRESOR', vx, vy + vr + S * 0.03);
 
   // Münzen
   for (const c of s.coins) {
@@ -323,7 +378,7 @@ function draw() {
   s.ghosts.forEach((g, i) => {
     const age = n > 1 ? i / (n - 1) : 1;                 // 0 = ältestes, 1 = jüngstes
     const col = mix([150, 105, 60], ROSE, age);
-    const fade = s.step < GRACE ? s.step / GRACE : 1;
+    const fade = (s.step < GRACE ? s.step / GRACE : 1) * (n >= ECHO_LIFE && i === 0 ? 0.55 : 1);
     const st0 = Math.max(0, s.step - 26);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (let k = st0 + 1; k <= s.step; k++) {
@@ -331,6 +386,14 @@ function draw() {
       ctx.strokeStyle = rgba(col, 0.5 * a * fade); ctx.lineWidth = GR * S * 1.4 * a;
       ctx.beginPath(); ctx.moveTo(X(g[(k - 1) * 2]), Y(g[(k - 1) * 2 + 1])); ctx.lineTo(X(g[k * 2]), Y(g[k * 2 + 1])); ctx.stroke();
     }
+    // Vorschau: wohin fährt das Echo als Nächstes?
+    ctx.fillStyle = rgba(col, 1);
+    for (let k = s.step + 4; k < Math.min(LOOP_STEPS, s.step + PREVIEW); k += 4) {
+      const a = 1 - (k - s.step) / PREVIEW;
+      ctx.globalAlpha = 0.55 * a * fade;
+      ctx.beginPath(); ctx.arc(X(g[k * 2]), Y(g[k * 2 + 1]), GR * S * 0.28 * (0.5 + a), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     const gx = X(g[s.step * 2]), gy = Y(g[s.step * 2 + 1]);
     ctx.globalCompositeOperation = 'lighter'; drawGlow(col, gx, gy, GR * S * 3, 0.55 * fade); ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 0.9 * fade;
@@ -350,6 +413,8 @@ function draw() {
     const danger = clamp(1 - (s.nearest - HIT) / 0.12, 0, 1);
     if (danger > 0) { ctx.strokeStyle = rgba(RED, danger * 0.8); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, PR * S * (1.8 + danger), 0, Math.PI * 2); ctx.stroke(); }
     ctx.globalCompositeOperation = 'lighter'; drawGlow(GOLD, px, py, PR * S * 4.5, 0.8); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    if (s.perk.shield > 0 || s.invul > 0) { ctx.strokeStyle = rgba(PEARL, s.invul > 0 ? 0.4 + 0.4 * Math.sin(time * 30) : 0.6); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, PR * S * 1.7, 0, Math.PI * 2); ctx.stroke(); }
+    if (s.perk.magnet > 0) { ctx.strokeStyle = rgba(GOLD, 0.12); ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.arc(px, py, s.perk.magnet * S, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
     ctx.drawImage(pearl(PEARL), px - PR * S, py - PR * S, PR * S * 2, PR * S * 2);
     if (s.pocket > 0) {
       ctx.fillStyle = rgba(GOLD, 1); ctx.font = `400 ${Math.round(S * 0.03)}px ${SERIF}`;
@@ -445,13 +510,14 @@ function showStart() {
     <div class="rules">
       <div><i class="me"></i>Ziehen, um dich zu bewegen</div>
       <div><i class="coin"></i>Sammle Goldmünzen in deine Tasche</div>
-      <div><i class="vault"></i>Bring sie in den Tresor, erst dann gehören sie dir</div>
+      <div><i class="vault"></i>Bring sie in den Tresor, erst dann gehören sie dir. Im Tresor bist du sicher</div>
       <div><i class="ghost"></i>Alle 10 Sekunden wird dein letzter Durchgang zum Echo. Berührung = Ende</div>
+      <div><i class="quota"></i>Jeder Loop hat eine Quote. Nicht erreicht = Ende. Geschafft = neue Fähigkeit</div>
     </div>
     <button class="big" id="go">SPIELEN</button>
     <button class="ghostbtn" id="daily">DAILY ECHO${d ? ` · heute ${num(d)}` : ''}</button>
     <p>Rekord: <b>${num(meta.best)}</b> · bester Loop: <b>${meta.bestLoop}</b></p>
-    <p class="fine">Prototyp · v1</p>
+    <p class="fine">Prototyp · v2</p>
   </div>`);
   $('#go').onclick = () => { audioInit(); sfx.clear(); close(); newRun('free'); };
   $('#daily').onclick = () => { audioInit(); sfx.clear(); close(); newRun('daily'); };
@@ -466,8 +532,8 @@ function showEnd() {
   if (mode === 'daily') meta.daily[today()] = Math.max(meta.daily[today()] || 0, s.banked);
   save();
   open(`<div class="panel">
-    <h2 class="dead">Vergangenheit berührt</h2>
-    <p>Loop ${s.loop} · ${s.ghosts.length} Echos</p>
+    <h2 class="dead">${s.reason === 'quota' ? 'Quote verfehlt' : 'Vergangenheit berührt'}</h2>
+    <p>Loop ${s.loop}${s.reason === 'quota' ? ` · ${s.loopBank} von ${s.quota} Gold` : ''}</p>${s.perks.length ? `<p class="fine">${s.perks.join(' · ')}</p>` : ''}
     <div class="score"><img src="icons/taler.svg" alt="">${num(s.banked)}</div>
     ${newBest ? '<p class="newbest">NEUER REKORD</p>' : `<p>Rekord: ${num(meta.best)}</p>`}
     ${s.lost ? `<p class="lost">${num(s.lost)} Gold in der Tasche verloren</p>` : ''}

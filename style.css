@@ -74,3 +74,14 @@ html, body {
 .fine { font-size: 11px !important; color: #6f6656 !important; }
 #toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 90px); transform: translateX(-50%); z-index: 20; padding: 10px 16px; border-radius: 12px;
   background: rgba(18, 16, 14, .95); border: 1px solid rgba(233, 196, 106, .45); color: #f4e6c4; font-size: 14px; }
+#pocket::before { display: none; }
+#pocket { color: #f0b597; font-size: 26px; }
+#pocket.done { color: #bfe0a6; text-shadow: 0 0 14px rgba(190, 224, 166, .5); animation: none; }
+.rules i.quota { border-radius: 4px; background: linear-gradient(90deg, #e9c46a 60%, rgba(255,255,255,.1) 60%); }
+.perks { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+.perk { text-align: left; padding: 14px 16px; border-radius: 14px; font: inherit; color: var(--text); background: linear-gradient(180deg, #1d1914, #0f0d0b); border: 1px solid rgba(233, 196, 106, .45);
+  display: flex; flex-direction: column; gap: 3px; animation: pop .4s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.perk:nth-child(2) { animation-delay: .08s; } .perk:nth-child(3) { animation-delay: .16s; }
+.perk b { font-family: var(--serif); font-weight: 400; font-size: 21px; color: #f6e2a8; }
+.perk span { font-size: 13px; color: #a99d84; }
+.perk:active { transform: scale(.98); border-color: var(--gold); }
